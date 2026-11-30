@@ -19,7 +19,8 @@ select 'delivery',1,private.store_normalize_financial('delivery',jsonb_build_obj
 do $$ begin
   if (select count(*) from private.store_financial_revisions)<>4 then raise exception 'Finance seed is incomplete'; end if;
 end $$;
-insert into private.store_financial_heads select kind,version from private.store_financial_revisions;
+insert into private.store_financial_heads(kind,version,anchor_version)
+  select kind,version,case when kind='rate' then version end from private.store_financial_revisions;
 
 create function private.store_block_direct_finance() returns trigger
 language plpgsql set search_path='' as $$
@@ -47,8 +48,8 @@ create index store_orders_payment_details_version on public.orders(payment_detai
 create function private.store_pin_payment_details() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
-  if new.total_price_usd is null or new.total_price_usd not between 0.01 and 1000000 or new.total_price_usd<>round(new.total_price_usd,2)
-    or new.total_price_uzs is null or new.total_price_uzs not between 1 and 100000000000 or new.total_price_uzs<>round(new.total_price_uzs)
+  if new.total_price_usd is null or new.total_price_usd not between 0.01 and 50000 or new.total_price_usd<>round(new.total_price_usd,2)
+    or new.total_price_uzs is null or new.total_price_uzs not between 1 and 5000000000 or new.total_price_uzs<>round(new.total_price_uzs)
   then raise exception 'Invalid financial total' using errcode='22023'; end if;
   new.payment_details_version:=null;
   if new.payment_method='online_card' then
@@ -109,12 +110,23 @@ grant execute on function public.store_checkout_payment_version(),public.store_c
 create function private.store_validate_financial_product() returns trigger
 language plpgsql set search_path='' as $$
 begin
-  if new.price_usd is null or new.price_usd not between 0.01 and 1000000 or new.price_usd<>round(new.price_usd,2)
-    or (new.sale_price is not null and (new.sale_price not between 0.01 and 1000000 or new.sale_price>=new.price_usd or new.sale_price<>round(new.sale_price,2)))
+  if new.price_usd is null or new.price_usd not between 0.01 and 10000 or new.price_usd<>round(new.price_usd,2)
+    or (new.sale_price is not null and (new.sale_price not between 0.01 and 10000 or new.sale_price>=new.price_usd or new.sale_price<>round(new.sale_price,2)))
   then raise exception 'Invalid product price' using errcode='22023'; end if;
   return new;
 end $$;
 revoke all on function private.store_validate_financial_product() from public,anon,authenticated,service_role;
 create trigger store_financial_product before insert or update of price_usd,sale_price on public.products
   for each row execute function private.store_validate_financial_product();
+create function private.store_validate_special_quote() returns trigger
+language plpgsql set search_path='' as $$
+begin
+  if new.manager_price is not null and (new.manager_price not between 0.01 and 50000 or new.manager_price<>round(new.manager_price,2)) then
+    raise exception 'Invalid special order price' using errcode='22023';
+  end if;
+  return new;
+end $$;
+revoke all on function private.store_validate_special_quote() from public,anon,authenticated,service_role;
+create trigger store_financial_special_quote before insert or update of manager_price on public.china_requests
+  for each row execute function private.store_validate_special_quote();
 commit;

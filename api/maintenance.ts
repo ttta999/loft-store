@@ -1,3 +1,4 @@
+import {dispatchFinancialOwnerAlert} from '../server/financialOwnerAlerts.ts'
 import {customerLanguage} from '../server/customerLanguage.ts'
 import {managerReminder} from '../server/managerReminders.ts'
 import {restockNotification} from '../server/restockNotifications.ts'
@@ -18,6 +19,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const db = database()
     const { data: allowed, error: authError } = await db.rpc('store_worker_authorized', { p_token: authorization.slice(7) })
     if (authError || allowed !== true) throw new HttpError(401, 'Unauthorized')
+    try { await dispatchFinancialOwnerAlert(db) } catch { console.error('Financial owner alert pending review') }
     const {error:reminderError}=await db.rpc('store_queue_manager_reminders')
     if(reminderError)console.error('Manager reminder queue pending')
     const {error:restockError}=await db.rpc('store_queue_restocks')

@@ -11,10 +11,17 @@ create table private.store_financial_revisions (
 create table private.store_financial_heads (
   kind text primary key,
   version bigint not null,
-  foreign key (kind,version) references private.store_financial_revisions(kind,version)
+  anchor_version bigint,
+  foreign key (kind,version) references private.store_financial_revisions(kind,version),
+  foreign key (kind,anchor_version) references private.store_financial_revisions(kind,version),
+  check ((kind='rate')=(anchor_version is not null) and (anchor_version is null or anchor_version<=version))
 );
-create table private.store_financial_cutover (enabled boolean not null, singleton boolean primary key check (singleton));
-insert into private.store_financial_cutover values (false,true);
+create table private.store_financial_cutover (
+  enabled boolean not null,
+  singleton boolean primary key check (singleton),
+  owner_alerts_enabled boolean not null default false
+);
+insert into private.store_financial_cutover(enabled,singleton) values (false,true);
 
 create table private.store_financial_quotes (
   id uuid primary key default gen_random_uuid(),
@@ -25,6 +32,19 @@ create table private.store_financial_quotes (
 );
 alter table private.store_financial_quotes enable row level security;
 revoke all on private.store_financial_quotes from public,anon,authenticated,service_role;
+
+create table private.store_financial_totp_attempts (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid not null,
+  factor_id uuid not null,
+  session_id uuid unique,
+  fingerprint text not null check (fingerprint ~ '^[a-f0-9]{64}$'),
+  lease_until timestamptz not null,
+  retain_until timestamptz not null,
+  unique(factor_id,fingerprint)
+);
+alter table private.store_financial_totp_attempts enable row level security;
+revoke all on private.store_financial_totp_attempts from public,anon,authenticated,service_role;
 
 create table private.store_financial_grants (
   id uuid primary key default gen_random_uuid(),
@@ -61,7 +81,13 @@ create table private.store_financial_owner_outbox (
   audit_id bigint primary key references private.store_financial_audit(id),
   message jsonb not null,
   created_at timestamptz not null default clock_timestamp(),
-  delivered_at timestamptz
+  delivered_at timestamptz,
+  message_id bigint,
+  status text not null default 'pending' check (status in ('pending','dispatching','delivered','failed','uncertain')),
+  attempts integer not null default 0 check (attempts between 0 and 5),
+  next_at timestamptz not null default clock_timestamp(),
+  lease uuid,
+  lease_until timestamptz
 );
 alter table private.store_financial_revisions enable row level security;
 alter table private.store_financial_heads enable row level security;
@@ -72,6 +98,45 @@ alter table private.store_financial_owner_outbox enable row level security;
 revoke all on private.store_financial_revisions,private.store_financial_heads,private.store_financial_cutover,
   private.store_financial_grants,private.store_financial_audit,private.store_financial_owner_outbox
   from public,anon,authenticated,service_role;
+
+create function public.store_claim_financial_owner_alert() returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare event private.store_financial_owner_outbox%rowtype;
+begin
+  if not (select owner_alerts_enabled from private.store_financial_cutover) then return null; end if;
+  update private.store_financial_owner_outbox set status='uncertain',lease=null,lease_until=null
+    where status='dispatching' and lease_until<=clock_timestamp();
+  select * into event from private.store_financial_owner_outbox
+    where status='pending' and next_at<=clock_timestamp() order by next_at,audit_id
+    for update skip locked limit 1;
+  if not found then return null; end if;
+  update private.store_financial_owner_outbox set status='dispatching',attempts=attempts+1,
+    lease=gen_random_uuid(),lease_until=clock_timestamp()+interval '45 seconds'
+    where audit_id=event.audit_id returning * into event;
+  return jsonb_build_object('id',event.audit_id,'lease',event.lease,'message',event.message);
+end $$;
+
+create function public.store_finish_financial_owner_alert(
+  p_id bigint,p_lease uuid,p_outcome text,p_message_id bigint default null,p_retry_after integer default null
+) returns boolean language plpgsql security definer set search_path='' as $$
+begin
+  if p_outcome is null or p_outcome not in ('delivered','retry','failed','uncertain')
+    or (p_outcome='delivered' and (p_message_id is null or p_message_id<1))
+    or (p_outcome='retry' and (p_retry_after is null or p_retry_after not between 1 and 86400))
+  then raise exception 'Invalid financial alert result' using errcode='22023'; end if;
+  update private.store_financial_owner_outbox
+    set status=case when p_outcome='retry' then case when attempts=5 then 'failed' else 'pending' end else p_outcome end,
+      next_at=case when p_outcome='retry' then clock_timestamp()+make_interval(secs=>greatest(30,p_retry_after)) else next_at end,
+      delivered_at=case when p_outcome='delivered' then clock_timestamp() end,
+      message_id=case when p_outcome='delivered' then p_message_id end,lease=null,lease_until=null
+    where audit_id=p_id and status='dispatching' and lease=p_lease;
+  return found;
+end $$;
+
+revoke all on function public.store_claim_financial_owner_alert(),public.store_finish_financial_owner_alert(bigint,uuid,text,bigint,integer)
+  from public,anon,authenticated,service_role;
+grant execute on function public.store_claim_financial_owner_alert(),public.store_finish_financial_owner_alert(bigint,uuid,text,bigint,integer)
+  to service_role;
 
 create function private.store_normalize_financial(p_kind text,p_value jsonb) returns jsonb
 language plpgsql immutable set search_path='' as $$
@@ -108,7 +173,7 @@ begin
       raise exception 'Invalid delivery settings' using errcode='22023';
     end if;
     a:=(p_value->>'price_usd')::numeric; b:=(p_value->>'threshold_usd')::numeric;
-    if a not between 0 and 10000 or b not between 0 and 100000 or a<>round(a,2) or b<>round(b,2) then
+    if a not between 0 and 500 or b not between 0 and 10000 or a<>round(a,2) or b<>round(b,2) then
       raise exception 'Invalid delivery settings' using errcode='22023';
     end if;
     return jsonb_build_object('price_usd',trim_scale(a),'threshold_usd',trim_scale(b));
@@ -176,8 +241,27 @@ begin
   return quote;
 end $$;
 
+create function public.store_begin_financial_totp(p_actor uuid,p_session uuid,p_factor uuid,p_fingerprint text)
+returns uuid language plpgsql security definer set search_path='' as $$
+declare attempt uuid;
+begin
+  if not private.store_financial_session(p_actor,p_session,p_factor) then raise insufficient_privilege; end if;
+  if not (select enabled from private.store_financial_cutover) then raise exception 'Financial settings temporarily locked' using errcode='55000'; end if;
+  delete from private.store_financial_totp_attempts where retain_until<clock_timestamp();
+  update private.store_financial_totp_attempts set session_id=null where session_id=p_session and lease_until<clock_timestamp();
+  insert into private.store_financial_totp_attempts(actor_id,factor_id,session_id,fingerprint,lease_until,retain_until)
+  values(p_actor,p_factor,p_session,p_fingerprint,clock_timestamp()+interval '30 seconds',clock_timestamp()+interval '120 seconds')
+  on conflict do nothing returning id into attempt;
+  return attempt;
+end $$;
+
+create function public.store_finish_financial_totp(p_attempt uuid,p_session uuid) returns void
+language sql security definer set search_path='' as $$
+  update private.store_financial_totp_attempts set session_id=null where id=p_attempt and session_id=p_session
+$$;
+
 create function public.store_issue_financial_grant(
-  p_actor uuid,p_session uuid,p_factor uuid,p_challenge uuid,p_kind text,
+  p_actor uuid,p_session uuid,p_factor uuid,p_challenge uuid,p_attempt uuid,p_kind text,
   p_expected bigint,p_value jsonb,p_request uuid
 ) returns uuid language plpgsql security definer set search_path='' as $$
 declare id uuid; normalized jsonb;
@@ -190,6 +274,9 @@ begin
   if not exists(select 1 from auth.mfa_challenges c where c.id=p_challenge and c.factor_id=p_factor
     and c.created_at>=clock_timestamp()-interval '2 minutes' and c.verified_at>=c.created_at
     and c.verified_at>=clock_timestamp()-interval '20 seconds') then raise insufficient_privilege; end if;
+  update private.store_financial_totp_attempts a set session_id=null
+    where a.id=p_attempt and a.actor_id=p_actor and a.session_id=p_session and a.factor_id=p_factor and a.lease_until>clock_timestamp();
+  if not found then raise insufficient_privilege; end if;
   normalized:=private.store_financial_input(p_kind,p_value);
   insert into private.store_financial_grants(challenge_id,actor_id,session_id,factor_id,kind,expected_version,request_id,payload_hash,expires_at)
   values(p_challenge,p_actor,p_session,p_factor,p_kind,p_expected,p_request,sha256(convert_to(normalized::text,'UTF8')),clock_timestamp()+interval '60 seconds')
@@ -208,7 +295,7 @@ create function public.store_financial_save(
 <<financial_change>>
 declare actor jsonb; actor_id uuid; session_id uuid; factor_id uuid; entity text;
   old_version bigint; previous jsonb; next_value jsonb; saved jsonb; new_version bigint; event_id bigint;
-  stamp timestamptz; needs_totp boolean; rate numeric; previous_audit jsonb; new_audit jsonb; changed_cards jsonb;
+  stamp timestamptz; needs_totp boolean; anchor_rate numeric; rate numeric; previous_audit jsonb; new_audit jsonb; changed_cards jsonb;
 begin
   actor:=public.store_financial_actor();
   actor_id:=(actor->>'actor')::uuid; session_id:=(actor->>'session')::uuid; factor_id:=(actor->>'factor')::uuid;
@@ -228,9 +315,14 @@ begin
   if exists(select 1 from private.store_financial_audit a where a.actor_id=financial_change.actor_id and a.request_id=p_request) then
     raise exception 'Request already completed' using errcode='23505';
   end if;
+  if entity='rate' then
+    select (r.value->>'rate')::numeric into strict anchor_rate from private.store_financial_heads h
+      join private.store_financial_revisions r on r.kind=h.kind and r.version=h.anchor_version where h.kind='rate';
+  end if;
   needs_totp:=p_kind in ('cards','rate_restore') or (p_kind='rate' and (
     ((previous->>'source' is distinct from next_value->>'source') and not (previous->>'source'='legacy' and next_value->>'source'='manual')) or
-    abs((next_value->>'rate')::numeric-(previous->>'rate')::numeric)*100>(previous->>'rate')::numeric*5
+    abs((next_value->>'rate')::numeric-(previous->>'rate')::numeric)*100>(previous->>'rate')::numeric*5 or
+    abs((next_value->>'rate')::numeric-anchor_rate)*100>anchor_rate*5
   ));
   if p_kind='rate' and next_value->>'source' in ('cbu','fallback') and next_value is distinct from previous
      and not exists(select 1 from private.store_financial_quotes q where q.id::text=p_value->>'quote_id'
@@ -251,7 +343,9 @@ begin
   if saved=previous then return public.store_financial_read(entity); end if;
   stamp:=clock_timestamp(); new_version:=old_version+1;
   insert into private.store_financial_revisions values(entity,new_version,saved,stamp,actor_id);
-  update private.store_financial_heads set version=new_version where kind=entity;
+  update private.store_financial_heads
+    set version=new_version,anchor_version=case when entity='rate' and needs_totp then new_version else anchor_version end
+    where kind=entity;
   -- Keep the existing checkout's numeric setting readers intact.
   if entity='rate' then
     update public.settings set updated_at=stamp, value=saved||jsonb_build_object('version',new_version,'updated_by','admin','updated_at',stamp) where key='exchange_rate';
@@ -305,11 +399,14 @@ revoke all on function private.store_normalize_financial(text,jsonb),private.sto
   private.store_financial_input(text,jsonb),private.store_mask_payment_details(jsonb) from public,anon,authenticated,service_role;
 revoke all on function public.store_financial_actor(),public.store_financial_read(text),
   public.store_financial_save(text,bigint,jsonb,uuid,uuid,text),public.store_financial_history(bigint),public.store_financial_result(uuid),
-  public.store_issue_financial_grant(uuid,uuid,uuid,uuid,text,bigint,jsonb,uuid) from public,anon,authenticated,service_role;
+  public.store_issue_financial_grant(uuid,uuid,uuid,uuid,uuid,text,bigint,jsonb,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.store_financial_actor(),public.store_financial_read(text),
   public.store_financial_save(text,bigint,jsonb,uuid,uuid,text),public.store_financial_history(bigint),public.store_financial_result(uuid) to authenticated;
 revoke all on function public.store_issue_financial_quote(uuid,uuid,uuid,jsonb) from public,anon,authenticated,service_role;
 grant execute on function public.store_issue_financial_quote(uuid,uuid,uuid,jsonb) to service_role;
-grant execute on function public.store_issue_financial_grant(uuid,uuid,uuid,uuid,text,bigint,jsonb,uuid) to service_role;
+revoke all on function public.store_begin_financial_totp(uuid,uuid,uuid,text),public.store_finish_financial_totp(uuid,uuid)
+  from public,anon,authenticated,service_role;
+grant execute on function public.store_begin_financial_totp(uuid,uuid,uuid,text),public.store_finish_financial_totp(uuid,uuid) to service_role;
+grant execute on function public.store_issue_financial_grant(uuid,uuid,uuid,uuid,uuid,text,bigint,jsonb,uuid) to service_role;
 
 commit;

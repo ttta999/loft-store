@@ -1,4 +1,10 @@
 {
+  "buildCommand": "node scripts/require-vercel-production.mjs && npm run build",
+  "git": {
+    "deploymentEnabled": {
+      "security/phase-2-*": false
+    }
+  },
   "rewrites": [
     {
       "source": "/((?!api/|assets/).*)",
