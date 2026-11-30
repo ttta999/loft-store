@@ -58,7 +58,7 @@ test('checkout strips forged identity, payment status, item price and stock befo
   globalThis.fetch=async(input,init)=> {
     const url=String(input)
     if((url.includes('/rpc/store_rate_limit') || url.includes('/rpc/store_validate_session'))) return Response.json(true)
-    if(url.includes('/rpc/store_create_order')) {
+    if(url.includes('/rpc/store_create_order_versioned')) {
       rpc=JSON.parse(String(init?.body))
       return Response.json({id:123,user_id:'900000001',items:[],payment_screenshot_url:null})
     }
@@ -98,7 +98,7 @@ test('UZS checkout requires the exact integer total reviewed by the buyer',async
     for(const total of [undefined,120.5,-1,'120']) {
       const res=response()
       await handler(request({action:'createOrder',requestKey:'5bcde2b4-b415-45e0-b179-c38a99267d09',order:{
-        client_name:'Test buyer',client_phone:'+998901234567',delivery_method:'pickup',payment_method:'online_card',
+        client_name:'Test buyer',client_phone:'+998901234567',delivery_method:'pickup',payment_method:'online_card',payment_version:1,
         order_currency:'UZS',total_price_usd:20,total_price_uzs:total,items:[{productId:'product-1',size:'42',quantity:1}],
       }},`Bearer ${bearer}`),res as unknown as VercelResponse)
       assert.equal(res.statusCode,400)
@@ -112,14 +112,14 @@ test('single special checkout passes owned request identifiers to the transactio
  globalThis.fetch=async(input,init)=> {
   const url=String(input)
   if(url.includes('/rpc/store_rate_limit')||url.includes('/rpc/store_validate_session'))return Response.json(true)
-  if(url.includes('/rpc/store_create_order')){payloads.push(JSON.parse(String(init?.body)));return Response.json({id:123,items:[]})}
+  if(url.includes('/rpc/store_create_order_versioned')){payloads.push(JSON.parse(String(init?.body)));return Response.json({id:123,items:[]})}
   if(url.includes('/rpc/store_wake_worker'))return Response.json(null)
   throw Error('Unexpected network')
  }
  try {
   for(const legacy of [true,false]) {
    const res=response()
-   await handler(request({action:'createOrder',requestKey:'5bcde2b4-b415-45e0-b179-c38a99267d09',order:{client_name:'Test buyer',client_phone:'+998901234567',delivery_method:'pickup',payment_method:'online_card',order_currency:'USD',total_price_usd:120,...(legacy?{special_order_id:55}:{}),items:[{productId:'special-55',size:'42',quantity:1,isSpecialOrder:true,...(!legacy?{specialRequestId:55}:{}),priceUsd:1}]}},`Bearer ${bearer}`),res as unknown as VercelResponse)
+   await handler(request({action:'createOrder',requestKey:'5bcde2b4-b415-45e0-b179-c38a99267d09',order:{client_name:'Test buyer',client_phone:'+998901234567',delivery_method:'pickup',payment_method:'online_card',payment_version:1,order_currency:'USD',total_price_usd:120,...(legacy?{special_order_id:55}:{}),items:[{productId:'special-55',size:'42',quantity:1,isSpecialOrder:true,...(!legacy?{specialRequestId:55}:{}),priceUsd:1}]}},`Bearer ${bearer}`),res as unknown as VercelResponse)
    assert.equal(res.statusCode,200)
   }
   assert.equal(payloads.length,2)
@@ -132,14 +132,14 @@ test('API rejects mixed, multiple, quantity and pay-on-receipt special checkouts
  globalThis.fetch=async(input)=>{
   const url=String(input)
   if(url.includes('/rpc/store_rate_limit')||url.includes('/rpc/store_validate_session'))return Response.json(true)
-  if(url.includes('/rpc/store_create_order'))created++
+  if(url.includes('/rpc/store_create_order_versioned'))created++
   throw Error('Unexpected request')
  }
  try{
   const special={productId:'special-55',size:'42',quantity:1,isSpecialOrder:true,specialRequestId:55}
   for(const change of [{items:[special,{productId:'ordinary',size:'42',quantity:1}]},{items:[special,{...special,specialRequestId:56}]},{items:[{...special,quantity:2}]},{payment_method:'upon_receipt'}]){
    const res=response()
-   await handler(request({action:'createOrder',requestKey:'5bcde2b4-b415-45e0-b179-c38a99267d09',order:{client_name:'Test buyer',client_phone:'+998901234567',delivery_method:'pickup',payment_method:'online_card',order_currency:'USD',total_price_usd:100,items:[special],...change}},`Bearer ${bearer}`),res as unknown as VercelResponse)
+   await handler(request({action:'createOrder',requestKey:'5bcde2b4-b415-45e0-b179-c38a99267d09',order:{client_name:'Test buyer',client_phone:'+998901234567',delivery_method:'pickup',payment_method:'online_card',payment_version:1,order_currency:'USD',total_price_usd:100,items:[special],...change}},`Bearer ${bearer}`),res as unknown as VercelResponse)
    assert.equal(res.statusCode,409)
   }
   assert.equal(created,0)

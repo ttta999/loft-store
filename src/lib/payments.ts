@@ -1,19 +1,23 @@
 import { storeApi, uploadPrivateImage } from './api'
 
-import { supabase } from './supabase'
-import { dataCache } from './resourceCache'
-import { parsePaymentCards } from './paymentCards'
+import type { PaymentCard } from './paymentCards'
 export { formatCardNumber } from './paymentCards'
 export type { PaymentCards, PaymentCard } from './paymentCards'
 
 export const MANAGER_TELEGRAM_LINK = 'https://t.me/loft_corneli'
-export function getPaymentCards(force = false) {
-  return dataCache.load('payment:cards', async () => {
-    // Payment recipients must bypass the general HTTP response cache.
-    const { data, error } = await supabase.from('settings').select('value').eq('key', 'payment_cards').abortSignal(new AbortController().signal).single()
-    if (error) throw new Error('Не удалось загрузить реквизиты оплаты. Попробуйте ещё раз.')
-    return parsePaymentCards(data?.value)
-  }, 60_000, force)
+export async function getCheckoutPaymentVersion(): Promise<number> {
+  const data = await storeApi('checkoutPaymentVersion')
+  if (!Number.isSafeInteger(data?.version) || data.version < 1) throw new Error('Реквизиты временно недоступны')
+  return data.version
+}
+
+export async function getPaymentInstructions(orderId: string): Promise<PaymentCard | null> {
+  const data = await storeApi('paymentInstructions', { orderId })
+  if (data?.state === 'review_required') return null
+  const card = data?.card
+  if (data?.state !== 'ready' || typeof card?.number !== 'string' || !/^[0-9]{16}$/.test(card.number) ||
+      typeof card.holder !== 'string' || !card.holder.trim()) throw new Error('Реквизиты временно недоступны')
+  return { number: card.number, holder: card.holder }
 }
 
 // The upload endpoint verifies ownership and attaches the receipt atomically.

@@ -4,9 +4,7 @@ import { randomBytes } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { createClient } from '@supabase/supabase-js'
 
-const container = 'supabase_db_loft-security-local'
-const workdir = process.env.LOFT_LOCAL_SUPABASE_DIR ?? '/tmp/loft-security-local'
-const endpoint = 'http://127.0.0.1:56321'
+import { apiPort, databaseContainer as container, dbPort, endpoint, project, workdir } from './local-target.mjs'
 
 export function sql(input) {
   return execFileSync('docker', ['exec', '-i', container, 'psql', '-X', '-qAt', '-v', 'ON_ERROR_STOP=1',
@@ -16,8 +14,8 @@ export function sql(input) {
 export async function localAuth() {
   const dockerEndpoint = execFileSync('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { encoding: 'utf8' })
   assert.match(dockerEndpoint.trim(), /^unix:\/\//, 'Use a local Docker context')
-  for (const [target, internal, port] of [[container, '5432/tcp', '56322'],
-    ['supabase_kong_loft-security-local', '8000/tcp', '56321']]) {
+  for (const [target, internal, port] of [[container, '5432/tcp', dbPort],
+    ['supabase_kong_' + project, '8000/tcp', apiPort]]) {
     const bindings = execFileSync('docker', ['inspect', '--format', '{{json .NetworkSettings.Ports}}', target], { encoding: 'utf8' })
     assert.deepEqual(JSON.parse(bindings)[internal], [{ HostIp: '127.0.0.1', HostPort: port }])
   }
@@ -55,5 +53,5 @@ export async function localAuth() {
   function otp(secret) {
     return new TOTP({ secret: Secret.fromBase32(secret) }).generate()
   }
-  return { account, client, enroll, verifyTotp, otp, owner, url: endpoint, anonKey: status.ANON_KEY }
+  return { account, client, enroll, verifyTotp, otp, owner, url: endpoint, anonKey: status.ANON_KEY, serviceKey: status.SERVICE_ROLE_KEY }
 }

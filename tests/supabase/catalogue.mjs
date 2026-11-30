@@ -44,10 +44,13 @@ export async function verifyCatalogue(admin, owner, anonymous) {
   console.log('PASS: real catalogue table grants, public projection and atomic validation')
 
   const buyer = '900009900'
+  const useLegacy = sql("select has_function_privilege('service_role','public.store_create_order(text,jsonb,uuid)','EXECUTE')") === 't'
+  const rate = Number(sql("select value->>'rate' from public.settings where key='exchange_rate'"))
+  const version = useLegacy ? {} : { p_payment_version: Number(sql("select version from private.store_financial_heads where kind='cards'")) }
   const [purchase, update] = await Promise.all([
-    owner.rpc('store_create_order', { p_user: buyer, p_key: randomUUID(), p_payload: {
+    owner.rpc(useLegacy ? 'store_create_order' : 'store_create_order_versioned', { ...version, p_user: buyer, p_key: randomUUID(), p_payload: {
       client_name: 'Fixture buyer', client_phone: '+998000000000', delivery_method: 'pickup',
-      payment_method: 'online_card', order_currency: 'UZS', expected_total_usd: 20, expected_total_uzs: 240000,
+      payment_method: 'online_card', order_currency: 'UZS', expected_total_usd: 20, expected_total_uzs: Math.round(20 * rate),
       items: [{ productId: product, colorId: color, size: '42', quantity: 1 }],
     } }),
     edit(expected),

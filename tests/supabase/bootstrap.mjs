@@ -2,14 +2,14 @@ import { readFile, readdir } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 
-const container = 'supabase_db_loft-security-local'
+import { databaseContainer as container, dbPort, network } from './local-target.mjs'
 const endpoint = spawnSync('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { encoding: 'utf8' })
 assert.match(endpoint.stdout.trim(), /^unix:\/\//, 'Use a local Docker context')
 const inspect = spawnSync('docker', ['inspect', container], { encoding: 'utf8' })
 assert.equal(inspect.status, 0, 'Start the dedicated local Supabase stack first')
 const [database] = JSON.parse(inspect.stdout)
-assert.deepEqual(Object.keys(database.NetworkSettings.Networks), ['loft-security-loopback'])
-assert.deepEqual(database.NetworkSettings.Ports['5432/tcp'], [{ HostIp: '127.0.0.1', HostPort: '56322' }])
+assert.deepEqual(Object.keys(database.NetworkSettings.Networks), [network])
+assert.deepEqual(database.NetworkSettings.Ports['5432/tcp'], [{ HostIp: '127.0.0.1', HostPort: dbPort }])
 
 const read = path => readFile(new URL('../../' + path, import.meta.url), 'utf8')
 const baseline = await read('tests/sql/store2-baseline.sql')
@@ -72,7 +72,7 @@ for (const file of legacy) {
 const dir = new URL('../../supabase/migrations/', import.meta.url)
 for (const filename of (await readdir(dir)).filter(filename => filename.endsWith('.sql')).sort()) {
   // The integration test installs this migration over a real, enrolled legacy administrator.
-  if (filename === '20261126183000_require_verified_admin_mfa.sql') continue
+  if (filename === '20261126183000_require_verified_admin_mfa.sql' || filename.includes('_financial_settings_')) continue
   let sql = await read(`supabase/migrations/${filename}`)
   sql = sql.replace(/^create extension if not exists pg_net with schema extensions;\r?$/gm, '')
   assert.ok(!/^create extension.*pg_net/im.test(sql))

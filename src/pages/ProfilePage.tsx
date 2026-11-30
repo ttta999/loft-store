@@ -57,7 +57,7 @@ import { toast } from 'sonner'
 import {
   cancelOrder,
   MANAGER_TELEGRAM_LINK,
-  getPaymentCards,
+  getPaymentInstructions,
   formatCardNumber,
   type PaymentCard,
   uploadPaymentScreenshot,
@@ -114,12 +114,16 @@ function OrderDetailModal({ order, onClose, language, onCancelOrder, onScreensho
   const orderCurrency = getOrderCurrency(order)
   const [payCard, setPayCard] = useState<PaymentCard | null>(null)
   const [cardError, setCardError] = useState(false)
+  const [cardReview, setCardReview] = useState(false)
   const [cardsLoading, setCardsLoading] = useState(false)
   const cardRequest = useRef(0)
   const loadPayCard = async () => {
     const request = ++cardRequest.current
-    setCardsLoading(true); setCardError(false); setPayCard(null)
-    try { const cards = await getPaymentCards(true); if (cardRequest.current === request) setPayCard(cards[orderCurrency]) }
+    setCardsLoading(true); setCardError(false); setCardReview(false); setPayCard(null)
+    try {
+      const card = await getPaymentInstructions(String(order.id))
+      if (cardRequest.current === request) { setPayCard(card); setCardReview(!card) }
+    }
     catch { if (cardRequest.current === request) setCardError(true) }
     finally { if (cardRequest.current === request) setCardsLoading(false) }
   }
@@ -350,13 +354,13 @@ function OrderDetailModal({ order, onClose, language, onCancelOrder, onScreensho
                         </span>
                       </p>
                       <p className="text-sm font-bold tracking-wider text-[#1B2A4A] dark:text-white break-all">
-                        {payCard ? formatCardNumber(payCard.number) : cardError ? (language === 'ru' ? 'Реквизиты временно недоступны' : 'Rekvizitlar vaqtincha mavjud emas') : (language === 'ru' ? 'Загрузка реквизитов…' : 'Rekvizitlar yuklanmoqda…')}
+                        {payCard ? formatCardNumber(payCard.number) : cardReview ? (language === 'ru' ? 'Свяжитесь с менеджером. Пока не переводите деньги.' : 'Menejer bilan bog‘laning. Hozircha pul o‘tkazmang.') : cardError ? (language === 'ru' ? 'Реквизиты временно недоступны' : 'Rekvizitlar vaqtincha mavjud emas') : (language === 'ru' ? 'Загрузка реквизитов…' : 'Rekvizitlar yuklanmoqda…')}
                       </p>
                       <p className="text-xs text-[#C9A961] font-medium mt-0.5">{payCard?.holder}</p>
                     </div>
                     <button
                       onClick={handleCopyCard}
-                      disabled={cardsLoading}
+                      disabled={cardsLoading || cardReview}
                       title={language === 'ru' ? 'Скопировать номер карты' : 'Karta raqamini nusxalash'}
                       className="w-9 h-9 rounded-lg bg-[#1B2A4A] dark:bg-gold text-white dark:text-[#1B2A4A] flex items-center justify-center flex-shrink-0 hover:bg-[#142038] dark:hover:bg-[#d6b57e] transition-colors"
                     >

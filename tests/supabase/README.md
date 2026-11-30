@@ -35,3 +35,17 @@ Stop only this project and retain its synthetic volumes with:
 ```sh
 supabase stop --workdir /tmp/loft-security-local --project-id loft-security-local --agent no
 ```
+
+## Financial settings integration
+
+Start the dedicated stack described above and run the Security 1 integration first.
+Apply Security 2.2 expand and seed to the local database using container-local
+`psql`, then reload the PostgREST schema. Leave the contract migration pending.
+From Store run `LOFT_ADMIN_ROOT=/path/to/local/admin node tests/supabase/financial-integration.mjs`.
+
+The test creates synthetic accounts and orders, runs the actual Admin handler
+against local GoTrue, verifies the transitional API, and applies the local contract
+migration before testing the final state. It runs grant consumption and order
+creation in independent PostgreSQL sessions. This test expects a disposable
+finance schema before contract. It refuses a database that fails the loopback
+checks in the shared Auth fixture. No notification worker is started.

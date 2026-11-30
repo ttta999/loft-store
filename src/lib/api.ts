@@ -81,7 +81,7 @@ export async function storeApi(action: string, payload: Record<string, unknown> 
         for(const resource of ['orders','requests'])dataCache.invalidate(privateKey+resource)
         dataCache.invalidate('variant-sizes:');dataCache.invalidate('sizes:')
       }
-      if(!read&&!['preferences','restocks','prepareShare','subscribe'].includes(action))publishPrivateResources()
+      if(!read&&!['preferences','restocks','prepareShare','subscribe','checkoutPaymentVersion','paymentInstructions'].includes(action))publishPrivateResources()
       if (!read) return data
       pages.push(...(data.data || []))
       if (!data.hasMore) return { data: pages }
