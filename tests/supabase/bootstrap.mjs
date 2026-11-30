@@ -1,15 +1,16 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
+import { dbPort, localProject, network } from './instance.mjs'
 
-const container = 'supabase_db_loft-security-local'
+const container = 'supabase_db_' + localProject
 const endpoint = spawnSync('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { encoding: 'utf8' })
 assert.match(endpoint.stdout.trim(), /^unix:\/\//, 'Use a local Docker context')
 const inspect = spawnSync('docker', ['inspect', container], { encoding: 'utf8' })
 assert.equal(inspect.status, 0, 'Start the dedicated local Supabase stack first')
 const [database] = JSON.parse(inspect.stdout)
-assert.deepEqual(Object.keys(database.NetworkSettings.Networks), ['loft-security-loopback'])
-assert.deepEqual(database.NetworkSettings.Ports['5432/tcp'], [{ HostIp: '127.0.0.1', HostPort: '56322' }])
+assert.deepEqual(Object.keys(database.NetworkSettings.Networks), [network])
+assert.deepEqual(database.NetworkSettings.Ports['5432/tcp'], [{ HostIp: '127.0.0.1', HostPort: dbPort }])
 
 const read = path => readFile(new URL('../../' + path, import.meta.url), 'utf8')
 const baseline = await read('tests/sql/store2-baseline.sql')

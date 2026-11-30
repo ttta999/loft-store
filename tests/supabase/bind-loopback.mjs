@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { request } from 'node:http'
 
-const network = 'loft-security-loopback'
+import { apiPort, dbPort, localProject, network } from './instance.mjs'
 const endpoint = execFileSync('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { encoding: 'utf8' }).trim()
 assert.match(endpoint, /^unix:\/\//, 'Use a local Docker context')
 const socketPath = endpoint.slice('unix://'.length)
@@ -22,8 +22,8 @@ function engine(method, path, body, type = 'application/json') {
   })
 }
 
-for (const [service, containerPort, hostPort] of [['db', '5432/tcp', '56322'], ['kong', '8000/tcp', '56321']]) {
-  const name = `supabase_${service}_loft-security-local`
+for (const [service, containerPort, hostPort] of [['db', '5432/tcp', dbPort], ['kong', '8000/tcp', apiPort]]) {
+  const name = `supabase_${service}_${localProject}`
   const path = '/containers/' + name
   const state = JSON.parse(await engine('GET', path + '/json'))
   const bindings = state.NetworkSettings.Ports[containerPort] ?? []

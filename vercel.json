@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "security/phase-2-2-1-supabase-api-keys": false
+    }
+  },
   "rewrites": [
     {
       "source": "/((?!api/|assets/).*)",
