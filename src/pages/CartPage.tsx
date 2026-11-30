@@ -15,7 +15,7 @@ import { useStore, isProductOnSale } from '../store/useStore'
 import { Minus, Plus, Trash2, ShoppingBag, CreditCard, Upload, Store, Truck, Phone, User as UserIcon, MapPin, Info, X, Copy, Check, CheckCircle, MessageCircle, Clock, Package, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { createOrder, deleteUnpaidOrder } from '../lib/supabase'
-import { MANAGER_TELEGRAM_LINK, getPaymentCards, formatCardNumber, type PaymentCards, uploadPaymentScreenshot } from '../lib/payments'
+import { MANAGER_TELEGRAM_LINK, getCheckoutPaymentVersion, getPaymentInstructions, formatCardNumber, type PaymentCard, uploadPaymentScreenshot } from '../lib/payments'
 import IslandHeader from '../components/IslandHeader'
 
 
@@ -333,8 +333,20 @@ function CheckoutModal({ onClose, formatPrice, getTotalPrice, language, delivery
   const formattedTotal = displayMoney(currency === 'UZS' ? finalUzs : finalUsd, currency, language)
 
   const orderCurrency: 'UZS' | 'USD' = currency === 'USD' ? 'USD' : 'UZS'
-  const [paymentCards, setPaymentCards] = useState<PaymentCards | null>(null)
-  const payCard = paymentCards?.[orderCurrency]
+  const [payCard, setPayCard] = useState<PaymentCard | null>(null)
+  const [instructionsFailed, setInstructionsFailed] = useState(false)
+  const instructionRequest = useRef(0)
+  const loadPaymentInstructions = async (orderId: string) => {
+    const current = ++instructionRequest.current
+    setInstructionsFailed(false)
+    setPayCard(null)
+    try {
+      const card = await getPaymentInstructions(orderId)
+      if (instructionRequest.current !== current) return
+      setPayCard(card)
+      setInstructionsFailed(!card)
+    } catch { if (instructionRequest.current === current) setInstructionsFailed(true) }
+  }
 
 
   const handleDeliveryChange = (method: 'pickup' | 'delivery') => {
@@ -372,7 +384,7 @@ function CheckoutModal({ onClose, formatPrice, getTotalPrice, language, delivery
   }
 
   // The backend determines ownership, prices, payment state and inventory.
-  const createOrderInDb = async (): Promise<any> => {
+  const createOrderInDb = async (paymentVersion?: number): Promise<any> => {
     if(saveDetails&&offerSave&&preferences.data){
       const old=preferences.data
       const addresses=[...old.addresses]
@@ -384,7 +396,7 @@ function CheckoutModal({ onClose, formatPrice, getTotalPrice, language, delivery
     const orderData = {
       client_name: name.trim(), client_phone: phone,
       delivery_method: deliveryMethod, delivery_address: deliveryMethod === 'delivery' ? address.trim() : null,
-      payment_method: paymentMethod, total_price_usd: finalUsd, total_price_uzs: totalInSums,
+      payment_method: paymentMethod, payment_version: paymentVersion, total_price_usd: finalUsd, total_price_uzs: totalInSums,
       exchange_rate_at_order: exchangeRate, order_currency: orderCurrency, items: itemsWithPrices,
       status: paymentMethod === 'online_card' ? 'Ожидает оплаты' : 'Активный',
       payment_status: 'pending',
@@ -425,6 +437,7 @@ function CheckoutModal({ onClose, formatPrice, getTotalPrice, language, delivery
     const success = await deleteUnpaidOrder(currentOrderId)
     if (!success) { toast.error(language === 'ru' ? 'Не удалось отменить заказ. Обновите страницу.' : 'Buyurtmani bekor qilib bo‘lmadi.'); return false }
     requestKey.current = crypto.randomUUID()
+    instructionRequest.current++
     setServerTotalUsd(null)
     setServerTotalUzs(null)
     currentOrderIdRef.current = null
@@ -450,8 +463,8 @@ function CheckoutModal({ onClose, formatPrice, getTotalPrice, language, delivery
     }
     setSubmitting(true)
     try {
-      if (paymentMethod === 'online_card') setPaymentCards(await getPaymentCards(true))
-      const orderData = await createOrderInDb()
+      const paymentVersion = paymentMethod === 'online_card' ? await getCheckoutPaymentVersion() : undefined
+      const orderData = await createOrderInDb(paymentVersion)
       setServerTotalUsd(Number(orderData.total_price_usd))
       setServerTotalUzs(Number(orderData.total_price_uzs))
       const newOrderId = orderData.id
@@ -459,6 +472,7 @@ function CheckoutModal({ onClose, formatPrice, getTotalPrice, language, delivery
       if (paymentMethod === 'online_card') {
         setCurrentOrderId(newOrderId.toString())
         setShowPaymentInfo(true)
+        void loadPaymentInstructions(String(newOrderId))
         setSubmitting(false)
         return
       }
@@ -494,6 +508,12 @@ function CheckoutModal({ onClose, formatPrice, getTotalPrice, language, delivery
                 {language === 'ru' ? 'Ожидает оплаты' : "To'lovni kutmoqda"}
               </span>
             </div>
+            {instructionsFailed && <p role="status" className="mt-3 text-sm">
+              {language === 'ru' ? 'Не переводите деньги, пока реквизиты не подтверждены.' : 'Rekvizitlar tasdiqlanmaguncha pul o‘tkazmang.'}{' '}
+              <button type="button" className="underline" onClick={() => currentOrderId && void loadPaymentInstructions(currentOrderId)}>
+                {language === 'ru' ? 'Повторить загрузку' : 'Qayta yuklash'}
+              </button>
+            </p>}
             <div className="border-t border-[#E8E2D5] dark:border-dark-border mt-3 pt-3 flex justify-between items-center">
               <span className="font-bold text-[#1B2A4A] dark:text-white">{language === 'ru' ? 'Итого:' : 'Jami:'}</span>
               <span className="text-xl font-bold text-[#1B2A4A] dark:text-white">{formattedTotal}</span>

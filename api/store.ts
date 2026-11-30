@@ -42,6 +42,7 @@ function dbError(message?: string): never {
   if (message?.includes('Special checkout must')) throw new HttpError(409, 'Каждый спецзаказ оформляется отдельно, без других товаров.')
   if (message?.includes('Special checkout requires')) throw new HttpError(409, 'Для спецзаказа необходима полная предоплата переводом.')
   if (message?.includes('Reservation limit')) throw new HttpError(409, 'Достигнут лимит незавершённых заказов. Завершите оплату или отмените предыдущий заказ в разделе «Профиль → Заказы». Если чек уже загружен, дождитесь подтверждения магазина.')
+  if (message?.includes('Payment details changed')) throw new HttpError(409, 'Реквизиты изменились. Повторите оформление, чтобы получить актуальные инструкции.')
   if (message?.includes('Price changed')) throw new HttpError(409, 'Цена или доставка изменилась. Обновите корзину и оформите заказ заново.')
   if (message?.includes('stock') || message?.includes('unavailable') || message?.includes('no rows')) throw new HttpError(409, 'Товар или спецзаказ больше недоступен. Обновите корзину.')
   throw new HttpError(400, 'Не удалось сохранить заказ. Проверьте данные и повторите попытку.')
@@ -104,7 +105,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       case 'orders': {
         let query = db.from('orders').select('*').eq('user_id', userId).is('checkout_abandoned_at', null)
-          .or('payment_method.neq.online_card,receipt_submitted_at.not.is.null,paid_at.not.is.null,status.neq.Ожидает оплаты').order('id', { ascending: false }).limit(100)
+          .or('payment_method.neq.online_card,payment_details_version.not.is.null,reservation_expires_at.is.null,receipt_submitted_at.not.is.null,paid_at.not.is.null,status.neq.Ожидает оплаты').order('id', { ascending: false }).limit(100)
         if (body.cursor != null) query = query.lt('id', recordId(body.cursor))
         const { data, error } = await query
         if (error) throw error
@@ -119,6 +120,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const { data, error } = await query
         if (error) throw error
         return res.json({ data: await Promise.all((data || []).map(async r => ({ ...r, image_url: await signedUrl(r.image_url, 'china-requests') }))), hasMore: data?.length === 100, nextCursor: data?.at(-1)?.id || null })
+      }
+      case 'checkoutPaymentVersion': {
+        const { data, error } = await db.rpc('store_checkout_payment_version')
+        if (error || !Number.isSafeInteger(data)) throw new HttpError(503, 'Реквизиты временно недоступны')
+        return res.json({ version: data })
+      }
+      case 'paymentInstructions': {
+        const { data, error } = await db.rpc('store_payment_instructions', { p_user: userId, p_order: recordId(body.orderId) })
+        if (error) throw new HttpError(503, 'Реквизиты временно недоступны')
+        if (!data) throw new HttpError(404, 'Инструкции по оплате недоступны')
+        return res.json(data)
       }
       case 'createOrder': {
         await limit(userId, 'create-order', 10, 600)
@@ -140,7 +152,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           delivery_address: order.delivery_method === 'delivery' ? text(order.delivery_address, 500, 5) : null,
           payment_method: order.payment_method, order_currency: order.order_currency, items,
           special_order_id: order.special_order_id ? recordId(order.special_order_id) : null, expected_total_usd: order.total_price_usd, expected_total_uzs: order.total_price_uzs }
-        const { data, error } = await db.rpc('store_create_order', { p_user: userId, p_payload: payload, p_key: uuid(body.requestKey) })
+        const paymentVersion = order.payment_version
+        if (order.payment_method === 'online_card' && (!Number.isSafeInteger(paymentVersion) || paymentVersion < 1)) {
+          throw new HttpError(400, 'Обновите инструкции по оплате и повторите оформление')
+        }
+        const { data, error } = await db.rpc('store_create_order_versioned', {
+          p_user: userId, p_payload: payload, p_key: uuid(body.requestKey),
+          p_payment_version: order.payment_method === 'online_card' ? paymentVersion : null,
+        })
         if (error) dbError(error.message)
         if (!data || data.checkout_abandoned_at || data.status === 'Отменён') throw new HttpError(409, 'Это оформление уже отменено. Оформите заказ заново.')
         await db.rpc('store_wake_worker')

@@ -55,5 +55,5 @@ export async function localAuth() {
   function otp(secret) {
     return new TOTP({ secret: Secret.fromBase32(secret) }).generate()
   }
-  return { account, client, enroll, verifyTotp, otp, owner, url: endpoint, anonKey: status.ANON_KEY }
+  return { account, client, enroll, verifyTotp, otp, owner, url: endpoint, anonKey: status.ANON_KEY, serviceKey: status.SERVICE_ROLE_KEY }
 }

@@ -72,7 +72,7 @@ for (const file of legacy) {
 const dir = new URL('../../supabase/migrations/', import.meta.url)
 for (const filename of (await readdir(dir)).filter(filename => filename.endsWith('.sql')).sort()) {
   // The integration test installs this migration over a real, enrolled legacy administrator.
-  if (filename === '20261126183000_require_verified_admin_mfa.sql') continue
+  if (filename === '20261126183000_require_verified_admin_mfa.sql' || filename.includes('_financial_settings_')) continue
   let sql = await read(`supabase/migrations/${filename}`)
   sql = sql.replace(/^create extension if not exists pg_net with schema extensions;\r?$/gm, '')
   assert.ok(!/^create extension.*pg_net/im.test(sql))

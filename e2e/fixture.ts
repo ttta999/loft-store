@@ -36,6 +36,10 @@ const session = (aal: string) => ({ access_token: jwt(aal), token_type: 'bearer'
 export type Harness = { db: Record<string, any[]>; calls: { method: string; path: string; body: any }[]; errors: string[]; blocked: string[]; failAction: string | null; failTable: string | null; setup: (page: Page) => Promise<void> }
 export async function install(context: BrowserContext, supabaseHost = 'fixture.supabase.co'): Promise<Harness> {
   const h: Harness = { db: catalog(), calls: [], errors: [], blocked: [], failAction: null, failTable: null, setup: async page => { page.on('pageerror', error => h.errors.push(error.message)); page.on('console', msg => { if (msg.type() === 'error') console.log('BROWSER', msg.text()) }) } }
+  const cardSetting = () => h.db.settings.find(row => row.key === 'payment_cards')!
+  const versions = new Map<number, any>()
+  let cardVersion = 1
+  const grants = new Set<string>()
   context.on('page', page => { void h.setup(page) })
   await context.addInitScript(() => {
     const win = window as any
@@ -65,17 +69,39 @@ export async function install(context: BrowserContext, supabaseHost = 'fixture.s
     const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data), headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', ...headers } })
     if (url.pathname.endsWith('/fixture-product.svg')) return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#c9a961"/></svg>' })
     if (url.hostname === 'telegram.org') return route.fulfill({ contentType: 'application/javascript', body: '' })
-    if (['127.0.0.1'].includes(url.hostname) && ['/api/store', '/api/publicConfig', '/api/validateTelegram', '/api/sendNotification', '/api/getExchangeRate'].includes(url.pathname)) {
+    if (['127.0.0.1'].includes(url.hostname) && ['/api/store', '/api/publicConfig', '/api/validateTelegram', '/api/sendNotification', '/api/getExchangeRate', '/api/financialStepUp'].includes(url.pathname)) {
       h.calls.push({ method, path: url.pathname, body })
       if (url.pathname === '/api/validateTelegram') return json({ token: 'fixture-customer-session', user: { id: 900000001, first_name: 'Тестовый покупатель' } })
       if (url.pathname === '/api/sendNotification') return json({ success: true })
       if(url.pathname==='/api/publicConfig')return json({miniAppBase:'https://t.me/FixtureStoreBot'})
-      if (url.pathname === '/api/getExchangeRate') return json({ success: true, rate: 12000, source: 'fixture' })
+      if (url.pathname === '/api/getExchangeRate') return json({ success: true, rate: 12000, source: 'CBU.uz', quoteId: 'fixture-quote' })
+      if (url.pathname === '/api/financialStepUp') {
+        if (body?.code !== '123456') return json({ error: 'verification' }, 403)
+        grants.add(body.requestId)
+        return json({ grant: body.requestId, ...session('aal2') })
+      }
       if (body?.action === h.failAction) return json({ error: 'Тестовая ошибка сервера' }, 409)
-      if (body?.action === 'orders') return json({ data: h.db.orders.filter(o => !o.checkout_abandoned_at && !(o.payment_method==='online_card'&&o.status==='Ожидает оплаты'&&!o.receipt_submitted_at&&!o.paid_at)).map(o => ({ ...o, refund:(h.db.refunds||[]).find(r=>r.order_id===o.id), payment_screenshot_url: o.payment_screenshot_url ? image : null })) })
+      if (body?.action === 'orders') return json({ data: h.db.orders.filter(o => !o.checkout_abandoned_at && !(o.payment_method==='online_card'&&o.status==='Ожидает оплаты'&&!o.payment_details_version&&!o.receipt_submitted_at&&!o.paid_at)).map(o => ({ ...o, refund:(h.db.refunds||[]).find(r=>r.order_id===o.id), payment_screenshot_url: o.payment_screenshot_url ? image : null })) })
       if (body?.action === 'requests') return json({ data: h.db.china_requests })
+      if (body?.action === 'checkoutPaymentVersion') {
+        if (!Object.values(cardSetting().value).every((card: any) => /^[0-9]{16}$/.test(card.number) && card.holder)) {
+          return json({ error: 'Проверьте номер карты и получателя' }, 503)
+        }
+        return json({ version: cardVersion })
+      }
+      if (body?.action === 'paymentInstructions') {
+        const order = h.db.orders.find(o => String(o.id) === String(body.orderId) && o.user_id === '900000001')
+        if (!order) return json({},404)
+        const value = versions.get(order.payment_details_version)
+        return json(value ? { state: 'ready', version: order.payment_details_version, card: value[order.order_currency] } : { state: 'review_required' })
+      }
       if (body?.action === 'createOrder') {
         const data = { ...h.db.orders[0], ...body.order, special_fulfillment: body.order.items.some((i:any)=>i.isSpecialOrder), id: Math.max(2000,...h.db.orders.map(o=>Number(o.id)))+1, created_at: now(), user_id: '900000001', status: body.order.payment_method === 'online_card' ? 'Ожидает оплаты' : 'Активный', payment_status: 'pending', items: body.order.items }
+        if (data.payment_method === 'online_card') {
+          if (body.order.payment_version !== cardVersion) return json({ error: 'Реквизиты изменились' },409)
+          data.payment_details_version = cardVersion
+          versions.set(cardVersion, structuredClone(cardSetting().value))
+        }
         h.db.orders.push(data)
         for (const item of data.items || []) if (item.isSpecialOrder) {
           const request = h.db.china_requests.find(r => String(r.id) === String(item.specialRequestId))
@@ -118,6 +144,32 @@ export async function install(context: BrowserContext, supabaseHost = 'fixture.s
       if (url.pathname.includes('/storage/')) return json({ signedURL: '/fixture-product.svg' })
       if (url.pathname.includes('/rest/v1/rpc/')) {
         const rpc = url.pathname.split('/').pop()
+        if (rpc === 'store_financial_read') {
+          const key = { cards: 'payment_cards', rate: 'exchange_rate', sale: 'sale_mode_enabled' }[body.p_kind as 'cards'|'rate'|'sale']
+          const setting = h.db.settings.find(row => row.key === key)
+          if (setting) return json({ version: body.p_kind === 'cards' ? cardVersion : setting.value.version ?? 1, value: setting.value, updated_at: setting.updated_at, enabled: true })
+          const price = h.db.settings.find(row => row.key === 'delivery_price')!.value
+          const threshold = h.db.settings.find(row => row.key === 'free_delivery_threshold')!.value
+          const rate = h.db.settings.find(row => row.key === 'exchange_rate')!.value.rate
+          return json({ version: price.version ?? 1, value: { price_usd: price.price_usd ?? price.price / rate, threshold_usd: threshold.amount_usd ?? threshold.amount / rate }, updated_at: now(),enabled:true })
+        }
+        if (rpc === 'store_financial_history') return json([])
+        if (rpc === 'store_financial_result') return json(null)
+        if (rpc === 'store_financial_save') {
+          if (body.p_kind === 'cards') {
+            if (!grants.delete(body.p_grant) || body.p_expected !== cardVersion) return json({code:'42501',message:'Fresh TOTP required'},403)
+            cardSetting().value = body.p_value
+            return json({version:++cardVersion,value:body.p_value,updated_at:now(),enabled:true})
+          }
+          const key = body.p_kind === 'rate' ? 'exchange_rate' : body.p_kind === 'sale' ? 'sale_mode_enabled' : 'delivery_price'
+          const row = h.db.settings.find(setting => setting.key === key)!
+          const version = (row.value.version ?? 1) + 1
+          if (body.p_kind === 'delivery') {
+            row.value = {price_usd:body.p_value.price_usd,version}
+            h.db.settings.find(setting=>setting.key==='free_delivery_threshold')!.value = {amount_usd:body.p_value.threshold_usd,version}
+          } else row.value = { ...body.p_value, version }
+          return json({version,value:body.p_value,updated_at:now(),enabled:true})
+        }
         if(rpc==='store_admin_order_history')return json((h.db.order_events||[]).filter(e=>e.order_id===body.p_id))
         if(rpc==='store_admin_campaign_tests')return json((h.db.campaign_tests||[]).filter(t=>t.campaign_id===body.p_id))
         if(rpc==='store_admin_campaign_audience')return json({matched:2,available:1,version:h.db.campaigns?.find(c=>c.id===body.p_id)?.version||1})
