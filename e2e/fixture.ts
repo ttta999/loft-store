@@ -151,7 +151,7 @@ export async function install(context: BrowserContext, supabaseHost = 'fixture.s
           const price = h.db.settings.find(row => row.key === 'delivery_price')!.value
           const threshold = h.db.settings.find(row => row.key === 'free_delivery_threshold')!.value
           const rate = h.db.settings.find(row => row.key === 'exchange_rate')!.value.rate
-          return json({ version: price.version ?? 1, value: { price_usd: price.price_usd ?? price.price / rate, threshold_usd: threshold.amount_usd ?? threshold.amount / rate }, updated_at: now(),enabled:true })
+          return json({ version: price.version ?? 1, value: { price_usd: price.price_usd ?? Math.round(price.price * 100 / rate) / 100, threshold_usd: threshold.amount_usd ?? Math.round(threshold.amount * 100 / rate) / 100 }, updated_at: now(),enabled:true })
         }
         if (rpc === 'store_financial_history') return json([])
         if (rpc === 'store_financial_result') return json(null)
