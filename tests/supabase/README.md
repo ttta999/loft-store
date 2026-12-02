@@ -35,3 +35,25 @@ Stop only this project and retain its synthetic volumes with:
 ```sh
 supabase stop --workdir /tmp/loft-security-local --project-id loft-security-local --agent no
 ```
+
+## API key compatibility
+
+For the key matrix, use a second fresh stack with project ID `loft-security-keys`, network
+`loft-security-keys-loopback`, API port `56421` and database port `56422`. Shift the other generated
+ports away from the first stack, leave the project unlinked and keep Realtime enabled. Run the
+loopback binding and bootstrap before loading any fixtures. Restart the local Auth, REST and
+Storage containers after rebinding so they resolve the replacement database endpoint.
+
+```sh
+export LOFT_LOCAL_SUPABASE_PROJECT=loft-security-keys
+export LOFT_ADMIN_ROOT=/path/to/loft-store-admin
+LOFT_SUPABASE_KEY_FAMILY=legacy node tests/supabase/admin-integration.mjs
+LOFT_SUPABASE_KEY_FAMILY=new node tests/supabase/admin-integration.mjs
+node tests/supabase/api-keys.mjs
+LOFT_SUPABASE_KEY_FAMILY=new node tests/supabase/logout-browser.mjs
+```
+
+The matrix uses the keys issued by the local CLI. Supabase traffic uses the loopback gateway and
+Telegram delivery and the currency provider use an isolated transport. The database must have
+inert worker forwarding and inactive LOFT Cron jobs. This does not exercise the hosted gateway or
+deliver real messages.

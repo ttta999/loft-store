@@ -11,7 +11,12 @@ const adminRoot = resolve(process.env.LOFT_ADMIN_ROOT || '../loft-store-admin')
 const server = spawn(process.execPath, [resolve(adminRoot, 'node_modules/vite/bin/vite.js'),
   '--host', '127.0.0.1', '--port', '56324', '--strictPort'], {
   cwd: adminRoot,
-  env: { ...process.env, VITE_SUPABASE_URL: local.url, VITE_SUPABASE_ANON_KEY: local.anonKey },
+  env: {
+    ...process.env,
+    VITE_SUPABASE_URL: local.url,
+    VITE_SUPABASE_PUBLISHABLE_KEY: local.family === 'new' ? local.anonKey : undefined,
+    VITE_SUPABASE_ANON_KEY: local.family === 'legacy' ? local.anonKey : undefined,
+  },
   stdio: 'ignore',
 })
 const authKey = 'sb-127-auth-token'

@@ -6,9 +6,9 @@ import { storeApi } from './api'
 import { cacheProducts, cacheSizes } from './productCache'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+const supabasePublicKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: createDataFetch(() => dataCache.clear()) } })
+export const supabase = createClient(supabaseUrl, supabasePublicKey, { global: { fetch: createDataFetch(() => dataCache.clear()) } })
 
 // ========== ПОПУЛЯРНОСТЬ ==========
 const popularityCache = {
