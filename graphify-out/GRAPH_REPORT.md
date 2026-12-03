@@ -1,17 +1,17 @@
 # Graph Report - loft-auth-222-store  (2026-12-03)
 
 ## Corpus Check
-- 396 files · ~238,276 words
+- 400 files · ~241,127 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: .css 5, .example 1, (none) 1)
 
 ## Summary
-- 2707 nodes · 5187 edges · 239 communities (204 shown, 35 thin omitted)
+- 2737 nodes · 5236 edges · 231 communities (198 shown, 33 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 64 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `dd25d061`
+- Built from commit: `5cc513b0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -29,7 +29,7 @@
 - Иконки категорий
 - 20261106154106_security_architecture.sql
 - logout-browser.mjs
-- 20261114162026_store2_reminder_intervals.sql
+- private.store_outbox
 - Типы клиентского кода
 - Типы инструментов сборки
 - devDependencies
@@ -39,31 +39,31 @@
 - Зависимости интерфейса
 - vite
 - Команды проекта
-- public
+- public.products
 - 9. Центр задач менеджера
 - Настройки TypeScript
 - public.orders
 - store2-baseline.sql
-- orderNotifications.ts
+- maintenance.ts
 - LOFT Store — требования и фактическое поведение продукта
-- 01_store_backend.sql
-- money.ts
+- public
+- public.china_requests
 - sql/package.json
-- 2. Новый дизайн сохранения контактов и адреса при оформлении заказа
+- supabase.ts
 - LOFT Store — техническая архитектура
 - 20261113173520_store2_campaigns.sql
-- auth.users
+- 01_store_backend.sql
 - ЭТАП 5. TELEGRAM-РАССЫЛКИ
 - LOFT Store — действующая дизайн-система
-- restore-schema.mjs
+- admin-private-files.mjs
 - TESTING.md
 - Transitions Polish
-- telegramPhoto.ts
+- productSharing.ts
 - 4. Сохранённые данные клиента для оформления заказа
 - 22. Проверки административной панели
 - storeApi
 - ЭТАП 3. УЛУЧШЕНИЕ КАТАЛОГА И TELEGRAM MINI APP
-- 9. Новый главный экран клиентского профиля
+- dateTime.ts
 - Transitions.dev
 - Финальная доработка интерфейса LOFT Store
 - Обычные заказы и ручные возвраты
@@ -108,10 +108,10 @@
 - 8. Повторно проверить кеширование и ускорить навигацию админки
 - Исправить следующие сценарии
 - 10. Исправить сохранение настроек напоминаний
-- ref_node_fs
+- LOFT Admin — переход на закрытый файловый прокси
 - Input clear with dissolve
 - Success check
-- transitions-dev/SKILL.md
+- Card resize
 - Number pop-in
 - Notification badge
 - Text states swap
@@ -129,7 +129,7 @@
 - Learn more hover
 - Checkbox check
 - Spinning counter
-- Toggle
+- transitions-dev/SKILL.md
 - Thinking states
 - Reasoning stream
 - Streaming text
@@ -190,55 +190,48 @@
 - 13. Клиентское приложение
 - 3. Унифицировать заголовки новых страниц профиля
 - 8. Исправить обратные анимации карточек товаров во всех разделах
-- 5. Персональная подсказка «Ваш размер» при выборе товара
+- 17. ПОРЯДОК ВЫПОЛНЕНИЯ
 - 4. Добавить полноценный пустой экран уведомлений о поступлении
 - verify-deployment.mjs
 - Mandatory administrator MFA rollout
 - ЧАСТЬ III. ОБЩИЕ ТЕХНИЧЕСКИЕ ТРЕБОВАНИЯ
-- special-lifecycle.spec.ts
-- ARCHITECTURE.md
-- 7. Исправить анимации рекомендованных товаров
+- onboardingHint.ts
+- Security architecture — 6 November 2026
+- sortSizes.ts
 - Финальная оптимизация клиента — 17.11.2026
 - Карточки, размеры и интерфейс — 17 ноября 2026
 - sizeConversion.ts
 - Правила работы с LOFT Store
-- maintenance.ts
+- ARCHITECTURE.md
 - Потоки операций
 - profileTransition.ts
 - store_payment_confirmation_guard
 - Isolated Supabase security checks
 - vercel.json
-- ChinaPage.tsx
+- react
 - loft-boot.js
 - productTransition.ts
-- 13. ОБЩИЕ ТРЕБОВАНИЯ К БЕЗОПАСНОСТИ
+- 20261114162041_store2_telegram_photos.sql
 - tabTransition.ts
-- ЧАСТЬ II. АДМИНИСТРАТИВНАЯ ПАНЕЛЬ
-- 6. Новый текст отсутствующего размера
 - admin-variants-followup.md
-- HomePage.tsx
 - package.json
-- productReturnPhotos.ts
 - 11. История действий по заказу
 - 10. Напоминания о зависших заказах
-- install
 - productReturnTrace.ts
 - 8. Поделиться товаром прямо в Telegram
-- product-return-audit.spec.ts
 - LOFT Security 2.2.2 — серверные сессии и Auth Audit Log
-- preferences.test.ts
-- flows.spec.ts
+- ref_node_test
 
 ## God Nodes (most connected - your core abstractions)
-1. `public.orders` - 76 edges
+1. `public.orders` - 77 edges
 2. `useStore` - 57 edges
-3. `test` - 46 edges
+3. `test` - 47 edges
 4. `react` - 46 edges
 5. `storeApi()` - 40 edges
 6. `STORE` - 39 edges
-7. `public.china_requests` - 34 edges
+7. `public.china_requests` - 35 edges
 8. `ProductPage()` - 31 edges
-9. `ADMIN` - 28 edges
+9. `ADMIN` - 29 edges
 10. `ProfilePage()` - 28 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -256,43 +249,43 @@
 ## Import Cycles
 - None detected.
 
-## Communities (239 total, 35 thin omitted)
+## Communities (231 total, 33 thin omitted)
 
 ### Community 0 - "App.tsx"
-Cohesion: 0.07
-Nodes (49): zustand, App(), AppLayout(), AppToaster, MAIN_TAB_PATHS, ProductRoute(), TabType, TelegramBackButtonManager() (+41 more)
+Cohesion: 0.05
+Nodes (62): App(), AppLayout(), AppToaster, MAIN_TAB_PATHS, ProductRoute(), TabType, TelegramBackButtonManager(), ThemeManager() (+54 more)
 
 ### Community 1 - "store.ts"
 Cohesion: 0.12
-Nodes (34): handler(), dbError(), handler(), presentOrder(), privatePath(), signedUrl(), uuid(), handler() (+26 more)
+Nodes (33): handler(), dbError(), handler(), presentOrder(), privatePath(), signedUrl(), uuid(), handler() (+25 more)
 
 ### Community 2 - "ProductPage.tsx"
-Cohesion: 0.08
-Nodes (48): framer-motion, react, aspects, ProductPhotoViewer(), ProductRecommendations(), ProductSizeChart(), RestockControl(), useProductVariants() (+40 more)
+Cohesion: 0.10
+Nodes (34): Прокрутка, диалоги и уменьшение движения, ProductPhotoViewer(), ProductSizeChart(), RestockControl(), useProductVariants(), getSizesLabelRu(), SizeSelector(), SizeSelectorProps (+26 more)
 
 ### Community 3 - "public.store_create_order"
-Cohesion: 0.11
-Nodes (17): private.store_expire_reservations(), public.store_create_order(), store_customer_pending_orders, store_expiring_reservations, public.store_create_order(), public.store_create_order(), public.store_create_order(), public.store_admin_save_delivery() (+9 more)
+Cohesion: 0.18
+Nodes (6): public.store_create_order(), store_customer_pending_orders, store_expiring_reservations, public.store_create_order(), public.store_create_order(), strict
 
 ### Community 4 - "AnimatedRoutes.tsx"
 Cohesion: 0.22
 Nodes (15): AnimatedRoutes(), RouteFrame(), RouteLoading(), capturedPositions, captureScrollPosition(), getSavedPositions(), ScrollRestoration(), settleExitingSurfaces() (+7 more)
 
 ### Community 5 - "fixture.ts"
-Cohesion: 0.17
-Nodes (8): preferences, ADMIN, Harness, productId, STORE, test, Window, prefs
+Cohesion: 0.05
+Nodes (31): checkout(), regularCart(), preferences, ADMIN, catalog(), Harness, install(), jwt() (+23 more)
 
 ### Community 6 - "admin-integration.mjs"
-Cohesion: 0.11
-Nodes (18): adminId, allowed(), approval, buyers, expired, factorId, guest, migration (+10 more)
+Cohesion: 0.12
+Nodes (16): adminId, allowed(), approval, buyers, expired, factorId, guest, migration (+8 more)
 
 ### Community 7 - "useStore.ts"
-Cohesion: 0.10
-Nodes (22): cartAdditionError(), Line, specialCheckoutError(), nextSpecialStatuses(), SPECIAL_DELIVERY, SPECIAL_PICKUP, usesSpecialFulfillment(), CategoryTree (+14 more)
+Cohesion: 0.11
+Nodes (23): zustand, AvatarImage(), TelegramAvatar(), cartAdditionError(), Line, CategoryTree, getCategoriesTree(), useTelegramDisplayUser() (+15 more)
 
 ### Community 8 - "ЧАСТЬ I. КЛИЕНТСКОЕ ПРИЛОЖЕНИЕ"
-Cohesion: 0.14
-Nodes (14): 3. Убрать фильтр «Доступный размер» из каталога, 4. Новый интерфейс раздела «Мои размеры», 8. Исправить фото при отправке товара в Telegram, Выбор размера, Дизайн, Оптимизация, Проверка причины, Согласованное решение (+6 more)
+Cohesion: 0.04
+Nodes (45): 2. Новый дизайн сохранения контактов и адреса при оформлении заказа, 3. Убрать фильтр «Доступный размер» из каталога, 4. Новый интерфейс раздела «Мои размеры», 5. Персональная подсказка «Ваш размер» при выборе товара, 6. Новый текст отсутствующего размера, 7. Исправить анимации рекомендованных товаров, 8. Исправить фото при отправке товара в Telegram, 9. Новый главный экран клиентского профиля (+37 more)
 
 ### Community 9 - "eslint.config.js"
 Cohesion: 0.15
@@ -303,16 +296,16 @@ Cohesion: 0.07
 Nodes (28): CategoryIconProps, ICON_MAP, BackpackIcon, BeanieIcon, BeltIcon, BLOCK_ICONS, BootIcon, CapIcon (+20 more)
 
 ### Community 11 - "20261106154106_security_architecture.sql"
-Cohesion: 0.06
-Nodes (36): private.store_expire_reservations(), private.store_file_referenced(), private.store_guard_registration(), private.store_housekeeping(), private.store_notification_config, private.store_registration_invites, private.store_sessions, private.store_update_popularity() (+28 more)
+Cohesion: 0.09
+Nodes (17): private.store_file_referenced(), private.store_guard_registration(), private.store_notification_config, private.store_registration_invites, private.store_sessions, private.store_update_popularity(), private.store_wake_worker(), public.get_product_popularity() (+9 more)
 
 ### Community 12 - "logout-browser.mjs"
-Cohesion: 0.32
-Nodes (6): adminRoot, server, localAuth(), enroll(), otp(), verifyTotp()
+Cohesion: 0.19
+Nodes (10): adminRoot, server, archive, docker(), namespaces, psql(), localAuth(), enroll() (+2 more)
 
-### Community 13 - "20261114162026_store2_reminder_intervals.sql"
-Cohesion: 0.33
-Nodes (6): private.store_reminder_deliveries, public.store_admin_reminder_settings(), public.store_queue_manager_reminders(), public.store_reminder_delivered(), public.store_reminder_ready(), store_reminder_deliveries_stage
+### Community 13 - "private.store_outbox"
+Cohesion: 0.14
+Nodes (16): public.store_claim_notification(), public.store_claim_notification(), public.store_pending_notifications(), public.store_admin_request_status(), public.store_admin_request_status(), private.store_queue_special_order(), public.store_admin_cancel_order(), public.store_cancel_order() (+8 more)
 
 ### Community 14 - "Типы клиентского кода"
 Cohesion: 0.11
@@ -324,19 +317,19 @@ Nodes (17): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib
 
 ### Community 16 - "devDependencies"
 Cohesion: 0.18
-Nodes (11): devDependencies, @playwright/test@1.64.1, @tailwindcss/postcss@^4.3.0, @tailwindcss/vite@4.3.3, @types/react@^19.2.14, @types/react-dom@^19.2.3, typescript@~6.0.2, @tailwindcss/postcss (+3 more)
+Nodes (11): devDependencies, @playwright/test@1.64.1, @tailwindcss/vite@4.3.3, @types/node@^24.12.3, @types/react@^19.2.14, @types/react-dom@^19.2.3, typescript@~6.0.2, @tailwindcss/vite (+3 more)
 
 ### Community 18 - "Типы серверного кода"
 Cohesion: 0.14
 Nodes (13): compilerOptions, allowImportingTsExtensions, lib, module, moduleResolution, noEmit, noUnusedLocals, noUnusedParameters (+5 more)
 
 ### Community 19 - "useStore"
-Cohesion: 0.14
-Nodes (39): lucide-react, react-router-dom, CategoryIcon(), Collapse(), IslandHeader(), IslandHeaderProps, ProductCard, catalogMoney() (+31 more)
+Cohesion: 0.16
+Nodes (35): lucide-react, react-router-dom, CategoryIcon(), Collapse(), IslandHeader(), IslandHeaderProps, ProductCard, catalogMoney() (+27 more)
 
 ### Community 20 - "Зависимости интерфейса"
-Cohesion: 0.13
-Nodes (15): dependencies, framer-motion@^12.40.0, lucide-react@^1.17.0, react@^19.2.6, react-dom@^19.2.6, react-icons@^5.7.0, react-router-dom@7.18.2, sharp@0.35.5 (+7 more)
+Cohesion: 0.14
+Nodes (14): dependencies, framer-motion@^12.40.0, lucide-react@^1.17.0, react@^19.2.6, react-dom@^19.2.6, react-icons@^5.7.0, react-router-dom@7.18.2, sonner@^2.0.7 (+6 more)
 
 ### Community 21 - "vite"
 Cohesion: 0.32
@@ -346,9 +339,9 @@ Nodes (6): vite@^8.0.12, @vitejs/plugin-react@^6.0.1, vite, @vitejs/plugin-react
 Cohesion: 0.22
 Nodes (9): scripts, build, dev, lint, preview, test, test:all, test:csp (+1 more)
 
-### Community 23 - "public"
-Cohesion: 0.08
-Nodes (33): public.get_product_popularity(), public.product_popularity, public.store_admin_delete_product(), public.store_admin_product_visibility(), public.store_admin_request_status(), public.store_available_sizes(), public.store_product_available(), public.size_charts (+25 more)
+### Community 23 - "public.products"
+Cohesion: 0.09
+Nodes (39): private.store_expire_reservations(), public.store_create_order(), public.store_available_sizes(), public.store_product_available(), public.store_create_order(), public.store_create_order(), public.store_admin_save_delivery(), public.store_create_order() (+31 more)
 
 ### Community 24 - "9. Центр задач менеджера"
 Cohesion: 0.17
@@ -359,60 +352,60 @@ Cohesion: 0.29
 Nodes (6): compilerOptions, rewriteRelativeImportExtensions, target, types, files, references
 
 ### Community 26 - "public.orders"
-Cohesion: 0.06
-Nodes (52): public.get_product_popularity(), public.store_admin_cancel_order(), public.store_admin_confirm_payment(), public.store_claim_notification(), public.store_admin_order_status(), private.store_queue_order_notifications(), public.store_admin_confirm_payment(), public.store_claim_notification() (+44 more)
+Cohesion: 0.07
+Nodes (38): public.get_product_popularity(), public.store_admin_order_status(), private.store_queue_order_notifications(), public.store_admin_confirm_payment(), public.store_pending_notifications(), public.store_save_screenshot(), public.store_admin_confirm_payment(), private.store_queue_order_notifications() (+30 more)
 
 ### Community 28 - "store2-baseline.sql"
-Cohesion: 0.22
-Nodes (6): public.store_finish_upload(), cron.job, cron.schedule(), private.store_outbox, public.refunds, storage.buckets
+Cohesion: 0.18
+Nodes (9): public.store_finish_upload(), private.store_campaign_audience(), cron.job, cron.schedule(), private.store_outbox, public.brands, public.refunds, public.subscribers (+1 more)
 
-### Community 51 - "orderNotifications.ts"
-Cohesion: 0.21
-Nodes (19): 8. Уведомления, задачи и рассылки, customerTranslator(), cancellationNotification(), escapeHtml(), managerOrderNotification(), notice(), orderId(), ordinaryOrderNotification() (+11 more)
+### Community 51 - "maintenance.ts"
+Cohesion: 0.13
+Nodes (30): handler(), 8. Уведомления, задачи и рассылки, customerLanguage(), actions, managerReminder(), StoredItem, StoredRecord, dispatchNotification() (+22 more)
 
 ### Community 52 - "LOFT Store — требования и фактическое поведение продукта"
 Cohesion: 0.12
 Nodes (16): 1. Назначение и пользователи, 2. Возможности и степень готовности, 3. Каталог и варианты, 4. Типы оформления и оплата, 5. Жизненный цикл спецзаказа, 6. Отмена, остатки и финансовый возврат, 7. Валюты, округление, доставка, 9. Границы подтверждения и развитие (+8 more)
 
-### Community 53 - "01_store_backend.sql"
-Cohesion: 0.15
-Nodes (8): china_user_request_key, orders_user_request_key, private.store_limits, private.store_outbox, public.store_create_order(), public.store_create_request(), public.store_is_admin(), public.store_save_screenshot()
+### Community 53 - "public"
+Cohesion: 0.09
+Nodes (13): public.store_save_screenshot(), public.store_admin_cancel_order(), public.store_admin_confirm_payment(), public.store_admin_confirm_payment_with_notice(), public.store_admin_delete_product(), public.store_admin_product_visibility(), public.store_admin_request_status(), private.store_retire_legacy_notice() (+5 more)
 
-### Community 54 - "money.ts"
-Cohesion: 0.38
-Nodes (7): deliveryQuote(), formatUsd(), readDeliverySettings(), displayMoney(), MoneyCurrency, moneyNumber(), roundUsd()
+### Community 54 - "public.china_requests"
+Cohesion: 0.15
+Nodes (20): private.store_expire_reservations(), private.store_housekeeping(), private.store_uploads, public.store_create_request(), public.store_orphan_files(), store_upload_customer, private.store_queue_order_notifications(), private.store_queue_special_status() (+12 more)
 
 ### Community 55 - "sql/package.json"
 Cohesion: 0.33
 Nodes (6): @electric-sql/pglite, devDependencies, @electric-sql/pglite@0.5.16, name, private, type
 
-### Community 56 - "2. Новый дизайн сохранения контактов и адреса при оформлении заказа"
-Cohesion: 0.25
-Nodes (8): 2. Новый дизайн сохранения контактов и адреса при оформлении заказа, Дополнительные требования, Когда показывать карточку, Новый дизайн, Самовывоз, Светлая тема, Текущая проблема, Тёмная тема
+### Community 56 - "supabase.ts"
+Cohesion: 0.19
+Nodes (14): ProductRecommendations(), customerCacheScope(), createDataFetch(), readAll(), readWithDeadline(), recommendProducts(), dataCache, fetchProductPopularity() (+6 more)
 
 ### Community 57 - "LOFT Store — техническая архитектура"
-Cohesion: 0.14
-Nodes (14): LOFT Store — техническая архитектура, Supabase: модель и связи, Telegram и фоновые задачи, Авторизация и безопасность, Административная панель, Изменения интро и product return (19.11.2026), Клиентское приложение, Локализация и время (+6 more)
+Cohesion: 0.15
+Nodes (13): LOFT Store — техническая архитектура, Supabase: модель и связи, Telegram и фоновые задачи, Авторизация и безопасность, Административная панель, Изменения интро и product return (19.11.2026), Клиентское приложение, Общая схема (+5 more)
 
 ### Community 60 - "20261113173520_store2_campaigns.sql"
-Cohesion: 0.09
-Nodes (38): private.store_customer_preferences, campaign_recipients_expired, campaign_recipients_pending, campaign_tests_pending, campaigns_due, private.store_bot_delivery_state, private.store_campaign_audience(), private.store_campaign_freeze() (+30 more)
-
-### Community 61 - "auth.users"
 Cohesion: 0.11
-Nodes (22): private.store_admins, private.store_audit_payment(), private.store_payment_audit, private.store_payment_reviews, public.store_admin_auth_state(), store_payment_audit, public.store_is_admin(), private.store_activate_admin() (+14 more)
+Nodes (33): private.store_customer_preferences, campaign_recipients_expired, campaign_recipients_pending, campaign_tests_pending, campaigns_due, private.store_bot_delivery_state, private.store_campaign_freeze(), private.store_campaign_recipients (+25 more)
+
+### Community 61 - "01_store_backend.sql"
+Cohesion: 0.07
+Nodes (29): china_user_request_key, orders_user_request_key, private.store_admins, private.store_limits, private.store_outbox, public.store_create_order(), public.store_create_request(), public.store_is_admin() (+21 more)
 
 ### Community 62 - "ЭТАП 5. TELEGRAM-РАССЫЛКИ"
 Cohesion: 0.08
 Nodes (25): 12.1. Создание рассылки, 12.2. Предпросмотр, 12.3. Аудитория рассылки, 12.4. Согласие на рекламные уведомления, 12.5. Тестовая отправка, 12.6. Отправка и планирование, 12.7. Серверная очередь отправки, 12.8. История и статистика рассылок (+17 more)
 
 ### Community 63 - "LOFT Store — действующая дизайн-система"
-Cohesion: 0.20
-Nodes (10): LOFT Store — действующая дизайн-система, Адаптивность и доступность, Анимации: значения из кода, Дополнение: клиентские поверхности (17.11.2026), Интро и возврат товара — 19.11.2026, Правила product transition, Прокрутка, диалоги и уменьшение движения, Типографика и геометрия (+2 more)
+Cohesion: 0.14
+Nodes (16): LOFT Store — действующая дизайн-система, Адаптивность и доступность, Анимации: значения из кода, Дополнение: клиентские поверхности (17.11.2026), Интро и возврат товара — 19.11.2026, Правила product transition, Типографика и геометрия, Цвета и темы (+8 more)
 
-### Community 64 - "restore-schema.mjs"
-Cohesion: 0.50
-Nodes (4): archive, docker(), namespaces, psql()
+### Community 64 - "admin-private-files.mjs"
+Cohesion: 0.12
+Nodes (11): buyer, deactivateSessions(), enforceStorage(), file(), other, png, prefix, requestFile() (+3 more)
 
 ### Community 65 - "TESTING.md"
 Cohesion: 0.10
@@ -422,9 +415,9 @@ Nodes (20): Бренды и поиск как остальные категор�
 Cohesion: 0.12
 Nodes (17): Blur, Commands, Core doctrine: match on usage, never on the nearest number, Distances, Durations, Easings, Future expansion, Hover in vs hover out (+9 more)
 
-### Community 67 - "telegramPhoto.ts"
-Cohesion: 0.52
-Nodes (5): sharp, approvedProductImage(), compatiblePhoto(), pending, productTelegramPhoto()
+### Community 67 - "productSharing.ts"
+Cohesion: 0.36
+Nodes (7): sharp@0.35.5, sharp, prepareProductShare(), approvedProductImage(), compatiblePhoto(), pending, productTelegramPhoto()
 
 ### Community 68 - "4. Сохранённые данные клиента для оформления заказа"
 Cohesion: 0.12
@@ -435,16 +428,16 @@ Cohesion: 0.13
 Nodes (15): 21. Проверки клиентского приложения, 22. Проверки административной панели, 23. Регрессионные проверки, Telegram sharing, Анимации товаров, Контакты, Напоминания, Настройки (+7 more)
 
 ### Community 70 - "storeApi"
-Cohesion: 0.13
-Nodes (27): 2. Кеширование клиентских разделов, LanguageSync(), MarketingConsent(), AccountIntro(), Onboarding(), peekStoreData(), peekStoreResponse(), publishPrivateResources() (+19 more)
+Cohesion: 0.28
+Nodes (15): 2. Кеширование клиентских разделов, LanguageSync(), MarketingConsent(), AccountIntro(), peekStoreData(), peekStoreResponse(), publishPrivateResources(), resourceListeners (+7 more)
 
 ### Community 71 - "ЭТАП 3. УЛУЧШЕНИЕ КАТАЛОГА И TELEGRAM MINI APP"
 Cohesion: 0.13
 Nodes (15): 6.1. Похожие товары, 6.2. Дополнения к образу, 6.3. Настройка в админке, 6.4. Анимации и производительность, 6. Похожие товары и дополнения к образу, 7.1. Клиентский интерфейс, 7.2. Серверная логика, 7.3. Telegram-уведомление (+7 more)
 
-### Community 72 - "9. Новый главный экран клиентского профиля"
-Cohesion: 0.29
-Nodes (7): 9. Новый главный экран клиентского профиля, Адаптивность, Анимации, Компактные строки, Основные карточки, Согласованная структура, Текущая проблема
+### Community 72 - "dateTime.ts"
+Cohesion: 0.19
+Nodes (14): Локализация и время, dateLocale(), dateTimeOptions, formatLocalDate(), formatLocalTime(), getDeviceTimeZone(), localDateKey(), localInputToUtc() (+6 more)
 
 ### Community 73 - "Transitions.dev"
 Cohesion: 0.15
@@ -480,7 +473,7 @@ Nodes (9): LOFT Store 2.0 — доработки после тестирован
 
 ### Community 81 - "campaignDelivery.ts"
 Cohesion: 0.16
-Nodes (17): deliverCampaign(), DeliveryResult, PreparationError, prepareCampaignDelivery(), runCampaignBatch(), launchParameter(), miniAppBase(), STORE_ORIGIN (+9 more)
+Nodes (17): CampaignJob, deliverCampaign(), DeliveryResult, PreparationError, prepareCampaignDelivery(), runCampaignBatch(), launchParameter(), miniAppBase() (+9 more)
 
 ### Community 82 - "11. Упростить главный экран административной панели"
 Cohesion: 0.25
@@ -508,7 +501,7 @@ Nodes (11): 12. Упростить раздел настроек админки,
 
 ### Community 88 - "store2-spec.md"
 Cohesion: 0.12
-Nodes (15): 14. ОБЩИЕ ТРЕБОВАНИЯ К ИНТЕРФЕЙСУ, 16. РЕКОМЕНДУЕМЫЕ ФАЙЛЫ ДЛЯ ПРОВЕРКИ, 17. ПОРЯДОК ВЫПОЛНЕНИЯ, 19. ОГРАНИЧЕНИЯ ПРИ РЕАЛИЗАЦИИ, 1. Общая задача, 20. ИТОГОВЫЙ ОТЧЁТ, LOFT Store 2.0 — развитие клиентского приложения и административной панели, Дополнение от 16 ноября 2026 — локальное время (+7 more)
+Nodes (14): 13. ОБЩИЕ ТРЕБОВАНИЯ К БЕЗОПАСНОСТИ, 14. ОБЩИЕ ТРЕБОВАНИЯ К ИНТЕРФЕЙСУ, 16. РЕКОМЕНДУЕМЫЕ ФАЙЛЫ ДЛЯ ПРОВЕРКИ, 19. ОГРАНИЧЕНИЯ ПРИ РЕАЛИЗАЦИИ, 1. Общая задача, 20. ИТОГОВЫЙ ОТЧЁТ, LOFT Store 2.0 — развитие клиентского приложения и административной панели, Supabase (+6 more)
 
 ### Community 89 - "18. ТЕСТИРОВАНИЕ"
 Cohesion: 0.18
@@ -575,8 +568,8 @@ Cohesion: 0.22
 Nodes (9): 18. Рекомендуемые этапы, 19. Ограничения, 20. Итоговый отчёт, ЧАСТЬ IV. ПОРЯДОК РЕАЛИЗАЦИИ, Этап 1. Навигация и производительность, Этап 2. Клиентский интерфейс, Этап 3. Единый дизайн административной панели, Этап 4. Редактор таблиц размеров (+1 more)
 
 ### Community 105 - "session-fixture.mjs"
-Cohesion: 0.16
-Nodes (14): endpoint, socketPath, [database], dir, endpoint, inspect, legacy, patches (+6 more)
+Cohesion: 0.13
+Nodes (16): admin, env, endpoint, socketPath, [database], dir, endpoint, inspect (+8 more)
 
 ### Community 106 - "Защита магазина и порядок обновления"
 Cohesion: 0.22
@@ -619,12 +612,12 @@ Cohesion: 0.25
 Nodes (8): Бренды, Другие разделы, Исправить следующие сценарии, Категории, Настройки, Подкатегории, Таблицы размеров, Товары
 
 ### Community 116 - "10. Исправить сохранение настроек напоминаний"
-Cohesion: 0.25
-Nodes (8): 10. Исправить сохранение настроек напоминаний, Валидация, Обнаруженная проблема, Подтверждённая причина, Проверка, Реализация, Серверная логика повторения, Требования
+Cohesion: 0.17
+Nodes (12): 10. Исправить сохранение настроек напоминаний, 16. Автоматический пересчёт просроченных задач, Валидация, Обнаруженная проблема, Обнаруженная проблема, Подтверждённая причина, Проверка, Реализация (+4 more)
 
-### Community 117 - "ref_node_fs"
-Cohesion: 0.14
-Nodes (8): typescript, admin, env, admin, artifacts, root, servers, admin
+### Community 117 - "LOFT Admin — переход на закрытый файловый прокси"
+Cohesion: 0.33
+Nodes (5): LOFT Admin — переход на закрытый файловый прокси, Известные задачи тестов, Откат и ранее выданные ссылки, Порядок будущей выкладки, Что закрепляет доступ
 
 ### Community 118 - "Input clear with dissolve"
 Cohesion: 0.25
@@ -634,8 +627,8 @@ Nodes (7): CSS, Dark mode, HTML usage, Input clear with dissolve, JavaScript orc
 Cohesion: 0.25
 Nodes (7): Calibrating `stroke-dasharray` for your path, CSS, HTML usage, JavaScript orchestration, Success check, Tunable variables, When to use
 
-### Community 120 - "transitions-dev/SKILL.md"
-Cohesion: 0.20
+### Community 120 - "Card resize"
+Cohesion: 0.29
 Nodes (6): Card resize, CSS, HTML usage, JavaScript orchestration, Tunable variables, When to use
 
 ### Community 121 - "Number pop-in"
@@ -706,8 +699,8 @@ Nodes (6): Checkbox check, CSS, HTML usage, JavaScript orchestration, Tunable va
 Cohesion: 0.29
 Nodes (6): CSS, HTML usage, JavaScript orchestration, Spinning counter, Tunable variables, When to use
 
-### Community 138 - "Toggle"
-Cohesion: 0.29
+### Community 138 - "transitions-dev/SKILL.md"
+Cohesion: 0.20
 Nodes (6): CSS, HTML usage, JavaScript orchestration, Toggle, Tunable variables, When to use
 
 ### Community 139 - "Thinking states"
@@ -887,8 +880,8 @@ Cohesion: 0.33
 Nodes (5): Изменённые файлы, Миграции Supabase, Поведение, Проверено, Спецзаказы: заявка → оценка → обычный заказ
 
 ### Community 184 - "ProfilePage.tsx"
-Cohesion: 0.10
-Nodes (41): Переиспользуемые компоненты, CustomerPreferences(), IntrinsicImage(), EmptyStateCard(), ListHeaderCard(), RefundSummary(), RestockSubscriptions(), invalidateStoreData() (+33 more)
+Cohesion: 0.14
+Nodes (29): Переиспользуемые компоненты, sonner, CustomerPreferences(), IntrinsicImage(), EmptyStateCard(), ListHeaderCard(), RefundSummary(), RestockSubscriptions() (+21 more)
 
 ### Community 185 - "ЧАСТЬ II. АДМИНИСТРАТИВНАЯ ПАНЕЛЬ"
 Cohesion: 0.40
@@ -924,7 +917,7 @@ Nodes (10): 9. Переделать кнопки «Добавить» в фир�
 
 ### Community 195 - "CartPage.tsx"
 Cohesion: 0.11
-Nodes (30): SurfaceDialog(), needsContactSave(), normalizedPhone(), normalizedText(), dialogClip(), dialogOrigin(), installDialogOrigins(), lastDialogAction() (+22 more)
+Nodes (30): SurfaceDialog(), needsContactSave(), normalizedPhone(), normalizedText(), deliveryQuote(), formatUsd(), readDeliverySettings(), dialogClip() (+22 more)
 
 ### Community 196 - "6. Показывать «Таблицу размеров» только при наличии реальной таблицы"
 Cohesion: 0.22
@@ -942,9 +935,9 @@ Nodes (7): 3.1. Страница «Мои размеры», 3.2. Страниц�
 Cohesion: 0.29
 Nodes (7): 8. Исправить обратные анимации карточек товаров во всех разделах, Задача, Обязательная проверка, Особые сценарии, Предполагаемые технические причины для проверки, Текущая проблема, Требования к исправлению
 
-### Community 200 - "5. Персональная подсказка «Ваш размер» при выборе товара"
+### Community 200 - "17. ПОРЯДОК ВЫПОЛНЕНИЯ"
 Cohesion: 0.33
-Nodes (6): 5. Персональная подсказка «Ваш размер» при выборе товара, Дизайн, Недоступный размер, Новое поведение, Принципиально важно, Соответствие размеров
+Nodes (6): 17. ПОРЯДОК ВЫПОЛНЕНИЯ, Этап 1, Этап 2, Этап 3, Этап 4, Этап 5
 
 ### Community 201 - "4. Добавить полноценный пустой экран уведомлений о поступлении"
 Cohesion: 0.33
@@ -962,17 +955,17 @@ Nodes (5): Application order, Mandatory administrator MFA rollout, New administr
 Cohesion: 0.50
 Nodes (4): 10. Кеширование, 11. Единый визуальный стиль, 12. Безопасность и совместимость, ЧАСТЬ III. ОБЩИЕ ТЕХНИЧЕСКИЕ ТРЕБОВАНИЯ
 
-### Community 205 - "special-lifecycle.spec.ts"
-Cohesion: 0.11
-Nodes (4): checkout(), regularCart(), receipt, @playwright/test
+### Community 205 - "onboardingHint.ts"
+Cohesion: 0.60
+Nodes (4): key(), OnboardingHint, readOnboardingHint(), writeOnboardingHint()
 
-### Community 206 - "ARCHITECTURE.md"
-Cohesion: 0.11
-Nodes (11): Исправления интро, размеров и обратных переходов — 19.11.2026, Documentation, Expanding the ESLint configuration, LOFT Store, React Compiler, Deployment order, Inventory and payments, Notifications and monitoring (+3 more)
+### Community 206 - "Security architecture — 6 November 2026"
+Cohesion: 0.29
+Nodes (6): Deployment order, Inventory and payments, Notifications and monitoring, Security architecture — 6 November 2026, Sessions, registration and files, Validation and limits
 
-### Community 207 - "7. Исправить анимации рекомендованных товаров"
-Cohesion: 0.33
-Nodes (6): 7. Исправить анимации рекомендованных товаров, Дополнения к образу, Обратный переход, Реализация, Текущая проблема, Требования
+### Community 207 - "sortSizes.ts"
+Cohesion: 0.60
+Nodes (4): LETTER_ORDER, sizeSortKey(), sortSizes(), sortSizeStrings()
 
 ### Community 208 - "Финальная оптимизация клиента — 17.11.2026"
 Cohesion: 0.18
@@ -990,9 +983,9 @@ Nodes (17): chooseSizeChart(), exactSize(), personalSizeHint(), validSizeChart()
 Cohesion: 0.29
 Nodes (7): Telegram и фоновые действия, Бизнес-инварианты и Supabase, Завершение, Код и интерфейс, Перед изменением, Правила работы с LOFT Store, Проверки
 
-### Community 212 - "maintenance.ts"
-Cohesion: 0.13
-Nodes (21): handler(), @supabase/supabase-js, CampaignJob, CustomerLanguage, customerLanguage(), customerTexts, actions, managerReminder() (+13 more)
+### Community 212 - "ARCHITECTURE.md"
+Cohesion: 0.11
+Nodes (15): Исправления интро, размеров и обратных переходов — 19.11.2026, Documentation, Expanding the ESLint configuration, LOFT Store, React Compiler, @supabase/supabase-js, CustomerLanguage, customerTranslator() (+7 more)
 
 ### Community 213 - "Потоки операций"
 Cohesion: 0.33
@@ -1006,45 +999,25 @@ Nodes (15): clearProfileNames(), find(), hasSurfaceNavigation(), mark(), Origin,
 Cohesion: 0.22
 Nodes (8): maxDuration, security/phase-2-2-1-supabase-api-keys, functions, api/campaignWorker.ts, git, deploymentEnabled, headers, rewrites
 
-### Community 218 - "ChinaPage.tsx"
-Cohesion: 0.20
-Nodes (11): sonner, AppToaster(), readTheme(), subscribe(), PlaneFlight(), PrimaryActionButton, uploadPrivateImage(), motionDistance (+3 more)
+### Community 218 - "react"
+Cohesion: 0.21
+Nodes (14): framer-motion, react, aspects, PlaneFlight(), PrimaryActionButton, uploadPrivateImage(), motionDistance, motionEase (+6 more)
 
 ### Community 219 - "loft-boot.js"
 Cohesion: 0.70
 Nodes (4): announceRecovery(), handleAssetError(), handleChunkError(), revealError()
 
 ### Community 220 - "productTransition.ts"
-Cohesion: 0.24
-Nodes (12): productReturnMotion(), cards(), installProductIntent(), mark(), Origin, originCard(), origins, Page (+4 more)
-
-### Community 221 - "13. ОБЩИЕ ТРЕБОВАНИЯ К БЕЗОПАСНОСТИ"
-Cohesion: 0.40
-Nodes (5): 13. ОБЩИЕ ТРЕБОВАНИЯ К БЕЗОПАСНОСТИ, Supabase, Telegram, Административные функции, Клиентские данные
+Cohesion: 0.15
+Nodes (22): options, productReturnMotion(), captureReturnPhotos(), photoKey(), Photos, retained, retainReturnPhotos(), showReturnPhotos() (+14 more)
 
 ### Community 222 - "tabTransition.ts"
-Cohesion: 0.26
-Nodes (11): motionEaseCSS, motionExitEase, motionTiming, options, activeDialog(), content(), floating(), order (+3 more)
-
-### Community 223 - "ЧАСТЬ II. АДМИНИСТРАТИВНАЯ ПАНЕЛЬ"
-Cohesion: 0.50
-Nodes (4): 16. Автоматический пересчёт просроченных задач, Обнаруженная проблема, Требования, ЧАСТЬ II. АДМИНИСТРАТИВНАЯ ПАНЕЛЬ
-
-### Community 224 - "6. Новый текст отсутствующего размера"
-Cohesion: 0.50
-Nodes (4): 6. Новый текст отсутствующего размера, Новый согласованный вариант, Основная кнопка товара, Текущая проблема
-
-### Community 226 - "HomePage.tsx"
-Cohesion: 0.28
-Nodes (10): AvatarImage(), TelegramAvatar(), getCategoriesTree(), avatarUrl(), initializeTelegramDisplayUser(), text(), useTelegramDisplayUser(), getItemsLabelRu() (+2 more)
+Cohesion: 0.30
+Nodes (10): activeDialog(), cloneViewport(), copy(), content(), floating(), order, Page, prepareTabMotion() (+2 more)
 
 ### Community 227 - "package.json"
 Cohesion: 0.22
-Nodes (8): @types/node@^24.12.3, name, overrides, minimatch, private, type, version, @types/node
-
-### Community 228 - "productReturnPhotos.ts"
-Cohesion: 0.24
-Nodes (11): captureReturnPhotos(), photoKey(), Photos, retained, retainReturnPhotos(), showReturnPhotos(), takeReturnPhotos(), viewportPhotos() (+3 more)
+Nodes (8): @tailwindcss/postcss@^4.3.0, name, overrides, minimatch, private, type, version, @tailwindcss/postcss
 
 ### Community 229 - "11. История действий по заказу"
 Cohesion: 0.20
@@ -1054,43 +1027,39 @@ Nodes (10): 11. История действий по заказу, Интегр�
 Cohesion: 0.25
 Nodes (8): 10. Напоминания о зависших заказах, Защита от спама, Интерфейс, Настройки админки, Начальные сроки, Пример Telegram-уведомления менеджеру, Серверная реализация, Цель
 
-### Community 231 - "install"
-Cohesion: 0.36
-Nodes (6): catalog(), install(), jwt(), now(), session(), user()
-
 ### Community 232 - "productReturnTrace.ts"
-Cohesion: 0.43
-Nodes (5): beginProductReturnTrace(), debugEnabled(), markProductBackInput(), ProductReturnTrace, rememberProductReturnTraceMode()
+Cohesion: 0.53
+Nodes (4): beginProductReturnTrace(), debugEnabled(), markProductBackInput(), rememberProductReturnTraceMode()
 
 ### Community 233 - "8. Поделиться товаром прямо в Telegram"
 Cohesion: 0.33
 Nodes (6): 8. Поделиться товаром прямо в Telegram, Поддержка устройств, Реализация, Содержимое сообщения, Текущая реализация, Требуемое поведение
 
-### Community 234 - "product-return-audit.spec.ts"
-Cohesion: 0.33
-Nodes (5): entries, ReturnFrame, ReturnProbe, ReturnRect, ReturnWindow
-
 ### Community 235 - "LOFT Security 2.2.2 — серверные сессии и Auth Audit Log"
 Cohesion: 0.40
 Nodes (4): LOFT Security 2.2.2 — серверные сессии и Auth Audit Log, Переключение без неожиданной блокировки, Удержание 30 дней, Что проверяет сервер
 
+### Community 236 - "ref_node_test"
+Cohesion: 0.15
+Nodes (5): nextSpecialStatuses(), SPECIAL_DELIVERY, SPECIAL_PICKUP, usesSpecialFulfillment(), token
+
 ## Knowledge Gaps
-- **35 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **33 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Финальная доработка интерфейса LOFT Store` connect `Финальная доработка интерфейса LOFT Store` to `final-interface-spec.md`, `storeApi`?**
-  _High betweenness centrality (0.104) - this node is a cross-community bridge._
+  _High betweenness centrality (0.096) - this node is a cross-community bridge._
 - **Should `App.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.07086197778952935 - nodes in this community are weakly interconnected._
-- **Why does `2. Кеширование клиентских разделов` connect `storeApi` to `ResourceCache`, `Финальная доработка интерфейса LOFT Store`?**
-  _High betweenness centrality (0.103) - this node is a cross-community bridge._
+  _Cohesion score 0.052614052614052616 - nodes in this community are weakly interconnected._
+- **Why does `2. Кеширование клиентских разделов` connect `storeApi` to `ProductPage.tsx`, `Финальная доработка интерфейса LOFT Store`?**
+  _High betweenness centrality (0.094) - this node is a cross-community bridge._
 - **Should `store.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.12066365007541478 - nodes in this community are weakly interconnected._
-- **Why does `14. Ускорить переключение между страницами админки` connect `14. Ускорить переключение между страницами админки` to `ЧАСТЬ II. АДМИНИСТРАТИВНАЯ ПАНЕЛЬ`?**
-  _High betweenness centrality (0.062) - this node is a cross-community bridge._
+  _Cohesion score 0.12244897959183673 - nodes in this community are weakly interconnected._
+- **Why does `14. Ускорить переключение между страницами админки` connect `14. Ускорить переключение между страницами админки` to `10. Исправить сохранение настроек напоминаний`?**
+  _High betweenness centrality (0.071) - this node is a cross-community bridge._
 - **Should `ProductPage.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.07836538461538461 - nodes in this community are weakly interconnected._
-- **Should `public.store_create_order` be split into smaller, more focused modules?**
-  _Cohesion score 0.10695187165775401 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.10104529616724739 - nodes in this community are weakly interconnected._
+- **Should `fixture.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.05470608222901801 - nodes in this community are weakly interconnected._
