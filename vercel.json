@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "security/phase-2-2-1-supabase-api-keys": false
+      "security/phase-2-2-1-supabase-api-keys": false,
+      "security/phase-2-2-2-auth-verification": false
     }
   },
   "rewrites": [
