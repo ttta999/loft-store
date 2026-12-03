@@ -166,8 +166,11 @@ $$;
 revoke all on function private.store_verified_admin_session(),
   private.store_admin_session_deadline(timestamptz,timestamptz),
   private.store_enable_admin_session_limits(uuid) from public, anon, authenticated, service_role;
-revoke all on function public.store_is_admin(), public.store_admin_begin_session(),
-  public.store_admin_session_status(), public.store_admin_touch_session() from public, anon, service_role;
+-- Preserve the existing ACL for store_is_admin, including hosted grants to
+-- trusted service roles. The function itself still requires a user session.
+revoke all on function public.store_is_admin() from public, anon;
+revoke all on function public.store_admin_begin_session(), public.store_admin_session_status(),
+  public.store_admin_touch_session() from public, anon, service_role;
 grant execute on function public.store_is_admin(), public.store_admin_begin_session(),
   public.store_admin_session_status(), public.store_admin_touch_session() to authenticated;
 
