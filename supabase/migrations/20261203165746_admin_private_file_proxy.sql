@@ -69,6 +69,8 @@ declare
   v_item jsonb;
   v_buyer text;
   v_request text;
+  v_bucket text;
+  v_path text;
   v_status jsonb;
   v_id bigint;
 begin
@@ -85,11 +87,13 @@ begin
     v_id := p_id::bigint;
     case p_kind
       when 'receipt' then
-        select payment_screenshot_url into v_ref from public.orders where id = v_id and p_item is null;
+        select payment_screenshot_url, user_id into v_ref, v_buyer from public.orders where id = v_id and p_item is null;
+        v_bucket := 'payment-screenshots';
       when 'refund' then
         select proof_url into v_ref from public.refunds where id = v_id and p_item is null;
       when 'request' then
-        select image_url into v_ref from public.china_requests where id = v_id and p_item is null;
+        select image_url, user_id into v_ref, v_buyer from public.china_requests where id = v_id and p_item is null;
+        v_bucket := 'china-requests';
       when 'order-photo' then
         if p_item >= 0 then
           select items, special_order_id, user_id into v_items, v_request, v_buyer
@@ -105,17 +109,40 @@ begin
             v_item := v_items->p_item;
           end if;
           if v_item->>'isSpecialOrder' = 'true' or nullif(v_item->>'specialRequestId','') is not null then
-            v_ref := nullif(v_item->>'image','');
-            v_request := coalesce(nullif(v_item->>'specialRequestId',''),v_request);
-            if v_ref is null and v_request ~ '^[1-9][0-9]{0,18}$' then
+            v_bucket := 'china-requests';
+            v_request := coalesce(nullif(v_item->>'specialRequestId',''),nullif(v_request,''));
+            if v_request is null then
+              -- Old rows without a linked request can use an owner-bound snapshot.
+              v_ref := nullif(v_item->>'image','');
+            elsif v_request ~ '^[1-9][0-9]{0,18}$' then
               if v_request::numeric <= 9223372036854775807 then
-                select image_url into v_ref from public.china_requests where id = v_request::bigint and user_id = v_buyer;
+                -- The request row is authoritative; a cart snapshot cannot override it.
+                select image_url into v_ref from public.china_requests
+                where id = v_request::bigint and user_id = v_buyer;
               end if;
             end if;
           end if;
         end if;
       else null;
     end case;
+  end if;
+
+  if v_bucket is not null and v_ref is not null then
+    -- Authorize the object namespace before the server may use its privileged key.
+    -- The API separately checks the origin and each component of the canonical path.
+    if starts_with(v_ref, 'private:' || v_bucket || '/') then
+      v_path := substr(v_ref, length('private:' || v_bucket || '/') + 1);
+    else
+      v_path := substring(v_ref from '^https?://[^/]+/storage/v1/object/public/' || v_bucket || '/(.+)$');
+    end if;
+    if v_buyer is null or v_buyer !~ '^[0-9]+$' or v_path is null
+       or not starts_with(v_path, v_buyer || '/')
+       or (p_kind = 'receipt' and split_part(v_path, '/', 3) <> '' and split_part(v_path, '/', 2) <> p_id) then
+      v_ref := null;
+    end if;
+  end if;
+  if p_kind = 'refund' and not coalesce(starts_with(v_ref, 'private:refund-proofs/' || p_id || '/'), false) then
+    v_ref := null;
   end if;
 
   return jsonb_build_object('reference', v_ref, 'expiresAt', v_status->'expiresAt');

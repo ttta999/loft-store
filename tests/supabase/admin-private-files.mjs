@@ -105,6 +105,28 @@ try {
   assert.equal((await requestFile(token, 'order-photo', order, '&item=-1')).status, 400)
   assert.equal((await requestFile(token, 'receipt', foreignOrder)).status, 404)
   assert.equal((await requestFile(token, 'order-photo', foreignOrder, '&item=0')).status, 404)
+  let privilegedReads = 0
+  globalThis.fetch = async (target, options) => {
+    if (String(target).startsWith(url + '/storage/v1/object/authenticated/')) privilegedReads++
+    return originalFetch(target, options)
+  }
+  try {
+    // All rows and object references in this test are synthetic.
+    sql(`update public.orders set payment_screenshot_url='private:payment-screenshots/${other}/fixture.png' where id=${order}`)
+    assert.equal((await requestFile(token, 'receipt', order)).status, 404)
+    sql(`update public.orders set payment_screenshot_url='private:payment-screenshots/${buyer}/${foreignOrder}/fixture.png' where id=${order}`)
+    assert.equal((await requestFile(token, 'receipt', order)).status, 404)
+    sql(`update public.orders set payment_screenshot_url='private:payment-screenshots/${path}' where id=${order}`)
+    sql(`update public.china_requests set image_url='private:china-requests/${other}/fixture.png' where id=${request}`)
+    assert.equal((await requestFile(token, 'request', request)).status, 404)
+    assert.equal((await requestFile(token, 'order-photo', order, '&item=0')).status, 404)
+    sql(`update public.china_requests set image_url='private:china-requests/${path}' where id=${request}`)
+    assert.equal(privilegedReads, 0)
+    sql(`update public.orders set items=jsonb_set(items,'{0,image}',to_jsonb('private:china-requests/${other}/fixture.png'::text)) where id=${order}`)
+    await file(token, 'order-photo', order, '&item=0')
+    assert.equal(privilegedReads, 1)
+  } finally { globalThis.fetch = originalFetch }
+  console.log('PASS record/file ownership checked before privileged Storage and linked request is authoritative')
   await file(token, 'receipt', order)
   console.log('PASS old policy staging, actual key, per-record resolution, denied AAL1, buyer and unapproved TOTP')
 
@@ -143,7 +165,33 @@ try {
     rollback;`)
   assert.equal(trackedOperation.split('\n').at(-1), '1', 'Delete visibility follows the pre-existing campaign policy')
 
-  const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(5 * 1024 * 1024)])
+  function fixturePdf(padding) {
+    const header = '%PDF-1.4\n'
+    const bodies = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>',
+      `<< /Length ${padding} >>\nstream\n${' '.repeat(padding)}\nendstream`,
+    ]
+    let content = header
+    const positions = []
+    for (const [index, body] of bodies.entries()) {
+      positions.push(content.length)
+      content += `${index + 1} 0 obj\n${body}\nendobj\n`
+    }
+    const start = content.length
+    const xref = positions.map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('')
+    return Buffer.from(content + `xref\n0 5\n0000000000 65535 f \n${xref}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`)
+  }
+  const maxBytes = 8 * 1024 * 1024
+  let padding = maxBytes - 512
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const candidate = fixturePdf(padding)
+    if (candidate.length === maxBytes) break
+    padding += maxBytes - candidate.length
+  }
+  const pdf = fixturePdf(padding)
+  assert.equal(pdf.length, maxBytes)
   const proofPath = () => `${refund}/${admin.id}/${randomUUID()}.pdf`
   const proof = proofPath()
   await upload(admin.api, 'refund-proofs', proof, pdf, 'application/pdf')
@@ -171,7 +219,7 @@ try {
   const theirs = JSON.stringify(await storefront(buyerTokens[1]))
   assert.ok(mine.includes('/object/sign/china-requests/'))
   assert.ok(!theirs.includes(prefix))
-  console.log('PASS native download/upload signing denied, buyer isolation, retained old URL, direct upload, update and 5 MiB PDF replacement')
+  console.log('PASS native download/upload signing denied, buyer isolation, retained old URL, direct upload, update and 8 MiB PDF replacement')
 
   const begun = await admin.api.rpc('store_admin_begin_session')
   assert.equal(begun.data, true)
