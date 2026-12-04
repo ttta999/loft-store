@@ -175,3 +175,42 @@ test('linked order bypasses cached filters, centers and highlights the final row
   }
   expect(harness.db.orders).toEqual(initial)
 })
+
+test('private proof opens with a fresh authenticated proxy request and retries a denial', async ({ page, harness }) => {
+  const order = harness.db.orders[0]
+  Object.assign(order, { status: 'Отменён', payment_method: 'online_card' })
+  harness.db.refunds = [{
+    id: 21, order_id: order.id, user_id: order.user_id, status: 'Возврат выполнен',
+    currency: 'USD', amount: 10, proof_url: 'private:refund-proofs/21/admin/proof.png',
+    created_at: new Date().toISOString(),
+  }]
+  const requests: { selector: string; authorized: boolean }[] = []
+  await page.route('**/api/privateFile?*', async route => {
+    const target = new URL(route.request().url())
+    requests.push({ selector: target.search, authorized: (route.request().headers().authorization ?? '').startsWith('Bearer ') })
+    if (requests.length === 1) return route.fulfill({ status: 403, body: '' })
+    await route.fulfill({
+      status: 200, contentType: 'image/png', headers: { 'cache-control': 'private, no-store' },
+      body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9xBhcAAAAASUVORK5CYII=', 'base64'),
+    })
+  })
+
+  await page.goto(ADMIN + '/refunds')
+  await page.getByRole('combobox').selectOption('Возврат выполнен')
+  await page.getByRole('button', { name: /Возврат №21/ }).click()
+  const link = page.getByRole('link', { name: 'Квитанция обратного перевода', exact: true })
+  await expect(link).toBeVisible()
+  expect(requests).toEqual([])
+  await link.click()
+  const retry = page.getByRole('button', { name: 'Повторить загрузку файла' })
+  await expect(retry).toBeVisible()
+  const popup = page.context().waitForEvent('page', child => child !== page)
+  await retry.click()
+  const viewer = await popup
+  await expect.poll(() => viewer.url()).toMatch(/^blob:http:\/\/127\.0\.0\.1:/)
+  await viewer.close()
+  expect(requests).toEqual([
+    { selector: '?kind=refund&id=21', authorized: true },
+    { selector: '?kind=refund&id=21', authorized: true },
+  ])
+})

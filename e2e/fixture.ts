@@ -60,6 +60,7 @@ export async function install(context: BrowserContext, supabaseHost = 'fixture.s
   })
   await context.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url()), method = request.method()
+    if (url.protocol === 'blob:' && url.origin === ADMIN) return route.continue()
     let body: any = null
     try { body = request.postDataJSON() } catch { body = request.postData() }
     const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data), headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', ...headers } })

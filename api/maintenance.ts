@@ -8,6 +8,7 @@ import type { VercelRequest, VercelResponse } from '../server/types.ts'
 import { database, fail, start } from '../server/http.ts'
 import { HttpError } from '../server/auth.ts'
 import { dispatchNotification, resolveManagerChat, send } from '../server/notifications.ts'
+import { processSecurityNotifications } from '../server/securityNotifications.ts'
 
 /** Called by pg_cron/pg_net using a random bearer kept exclusively in Supabase Vault. */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -18,6 +19,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const db = database()
     const { data: allowed, error: authError } = await db.rpc('store_worker_authorized', { p_token: authorization.slice(7) })
     if (authError || allowed !== true) throw new HttpError(401, 'Unauthorized')
+    // A separate invocation of the existing authenticated worker keeps this
+    // queue outside the checkout, inventory and campaign processing paths.
+    if (req.query?.job === 'security-notifications') {
+      await processSecurityNotifications(db)
+      return res.json({ success: true })
+    }
     const {error:reminderError}=await db.rpc('store_queue_manager_reminders')
     if(reminderError)console.error('Manager reminder queue pending')
     const {error:restockError}=await db.rpc('store_queue_restocks')
